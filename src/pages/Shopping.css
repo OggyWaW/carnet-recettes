@@ -1,0 +1,137 @@
+.shopping {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.shopping__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.shopping__count {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.shopping__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.shopping__empty p {
+  margin: 0;
+}
+
+.shopping h2 {
+  font-weight: 700;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.shopping ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 16px;
+}
+
+.shopping li + li {
+  border-top: 1px solid #eef1ec;
+}
+
+.shopping__recipes li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+}
+
+.shopping__recipe-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.shopping__servings {
+  font-size: 14px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.shopping__remove {
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shopping__group li {
+  padding: 2px 0 6px;
+}
+
+.shopping__group label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.shopping__group input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.shopping__label {
+  flex: 1;
+}
+
+.shopping__qty {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.shopping__from {
+  display: block;
+  margin: -6px 0 0 34px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.shopping__group li.is-checked .shopping__label,
+.shopping__group li.is-checked .shopping__qty {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.shopping__clear {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.shopping__clear p {
+  margin: 0;
+}
+
+.shopping__clear-buttons {
+  display: flex;
+  gap: 10px;
+}

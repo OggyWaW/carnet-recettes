@@ -4,6 +4,7 @@ import { MacroPanel } from '../components/MacroPanel'
 import { MAX_SERVINGS, MIN_SERVINGS, ServingsStepper } from '../components/ServingsStepper'
 import { StatusBadge } from '../components/StatusBadge'
 import { useRecipe } from '../data/recipes'
+import { addToShopping } from '../data/shopping'
 import { formatDuration, totalMinutes } from '../domain/time'
 import type { Recipe } from '../domain/types'
 import { formatQuantity, scaleQuantity } from '../domain/units'
@@ -36,6 +37,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const foods = useFoods()
   const photoUrl = usePhotoUrl(recipe.photoId)
   const [servings, setServings] = useState(() => clampServings(recipe.servings))
+  const [added, setAdded] = useState<number | null>(null)
   const factor = servings / Math.max(1, recipe.servings)
 
   return (
@@ -82,7 +84,15 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
           </div>
         </dl>
 
-        <MacroPanel recipe={recipe} foods={foods} servings={servings} stepper={<ServingsStepper value={servings} onChange={setServings} />} />
+        <MacroPanel recipe={recipe} foods={foods} servings={servings} stepper={
+            <ServingsStepper
+              value={servings}
+              onChange={(n) => {
+                setServings(n)
+                setAdded(null)
+              }}
+            />
+          } />
 
         <section className="recipe-detail__section">
           <h2>Ingrédients</h2>
@@ -129,6 +139,23 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
       </div>
 
       <div className="recipe-detail__actions">
+        <p role="status" className="recipe-detail__added">
+          {added !== null && (
+            <>
+              Ajoutée aux courses pour {added} parts. <Link to="/courses">Voir la liste</Link>
+            </>
+          )}
+        </p>
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={async () => {
+            await addToShopping(recipe, servings)
+            setAdded(servings)
+          }}
+        >
+          Ajouter aux courses
+        </button>
         <Link to={`/recette/${recipe.id}/cuisine`} className="button-primary">
           Mode cuisine
         </Link>

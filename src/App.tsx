@@ -5,6 +5,7 @@ import { Placeholder } from './pages/Placeholder'
 import { RecipeDetail } from './pages/RecipeDetail'
 import { RecipeEdit } from './pages/RecipeEdit'
 import { RecipeList } from './pages/RecipeList'
+import { Shopping } from './pages/Shopping'
 
 export default function App() {
   return (
@@ -15,7 +16,7 @@ export default function App() {
         <Route path="/recette/:id" element={<RecipeDetail />} />
         <Route path="/recette/:id/modifier" element={<RecipeEdit />} />
         <Route path="/recette/:id/cuisine" element={<CookingMode />} />
-        <Route path="/courses" element={<Placeholder title="Courses" />} />
+        <Route path="/courses" element={<Shopping />} />
         <Route path="/reglages" element={<Placeholder title="Réglages" />} />
         <Route path="*" element={<Placeholder title="Page introuvable" />} />
       </Routes>

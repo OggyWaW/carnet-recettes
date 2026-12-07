@@ -206,26 +206,6 @@
   text-decoration: underline;
 }
 
-.button-danger,
-.button-danger-outline {
-  min-height: 48px;
-  padding: 0 18px;
-  border-radius: var(--radius-m);
-  font-weight: 700;
-}
-
-.button-danger {
-  border: 0;
-  background: var(--color-danger);
-  color: #ffffff;
-}
-
-.button-danger-outline {
-  border: 1.5px solid var(--color-danger);
-  background: transparent;
-  color: var(--color-danger);
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;

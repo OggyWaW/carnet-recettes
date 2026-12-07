@@ -1,0 +1,47 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import {
+  clearShopping as clearState,
+  EMPTY_SHOPPING,
+  itemKey,
+  removeEntry,
+  setChecked,
+  setEntry,
+  type ShoppingState,
+} from '../domain/shopping'
+import type { Recipe } from '../domain/types'
+import { db } from './db'
+
+const KEY = 'shopping'
+
+export async function getShopping(): Promise<ShoppingState> {
+  const row = await db.meta.get(KEY)
+  return (row?.value as ShoppingState | undefined) ?? EMPTY_SHOPPING
+}
+
+/** Lecture, modification et écriture dans une seule transaction. */
+async function update(change: (s: ShoppingState) => ShoppingState): Promise<void> {
+  await db.transaction('rw', db.meta, async () => {
+    await db.meta.put({ key: KEY, value: change(await getShopping()) })
+  })
+}
+
+/** Ajoute la recette (ou change ses parts) et décoche ses articles : ils sont à racheter. */
+export function addToShopping(recipe: Recipe, servings: number): Promise<void> {
+  return update((s) => {
+    let next = setEntry(s, recipe.id, servings)
+    for (const line of recipe.ingredients) {
+      const key = itemKey(line)
+      if (next.checked.some((c) => c.key === key && c.done)) next = setChecked(next, key, false)
+    }
+    return next
+  })
+}
+
+export const removeFromShopping = (recipeId: string) => update((s) => removeEntry(s, recipeId))
+export const toggleShoppingItem = (key: string, done: boolean) => update((s) => setChecked(s, key, done))
+export const clearShopping = () => update((s) => clearState(s))
+
+/** État réactif de la liste ; undefined pendant le premier chargement. */
+export function useShopping(): ShoppingState | undefined {
+  return useLiveQuery(getShopping)
+}

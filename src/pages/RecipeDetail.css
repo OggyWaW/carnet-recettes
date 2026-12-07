@@ -175,11 +175,28 @@
   background: var(--color-bg);
   border-top: 1px solid var(--color-border);
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .recipe-detail__actions > * {
   flex: 1;
+}
+
+.recipe-detail__actions > .recipe-detail__added {
+  flex: 0 0 100%;
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.recipe-detail__actions > .recipe-detail__added:empty {
+  display: none;
+}
+
+.recipe-detail__added a {
+  text-decoration: underline;
 }
 
 .recipe-detail__missing {

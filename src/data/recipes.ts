@@ -1,20 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { nextTimestamp } from '../domain/clock'
 import type { Recipe } from '../domain/types'
 import { db } from './db'
 
 export type RecipeDraft = Omit<Recipe, 'createdAt' | 'updatedAt'> & Partial<Pick<Recipe, 'createdAt' | 'updatedAt'>>
 
 const byName = (a: Recipe, b: Recipe) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
-
-/**
- * Horodatage strictement postérieur au précédent : la synchro garde la version
- * au plus grand updatedAt, deux enregistrements rapprochés ne doivent pas être à égalité.
- */
-function nextTimestamp(previous?: string): string {
-  const now = Date.now()
-  const prev = previous ? Date.parse(previous) : -Infinity
-  return new Date(Math.max(now, prev + 1)).toISOString()
-}
 
 export async function listRecipes(): Promise<Recipe[]> {
   const all = await db.recipes.toArray()
