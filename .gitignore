@@ -24,6 +24,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# Fichier d'import du catalogue, régénéré par scripts/catalogue.mjs (jamais déployé)
+public/import
+
 # Capture d'écran du test de bout en bout en cas d'échec
 e2e/failure.png
 dev-dist
