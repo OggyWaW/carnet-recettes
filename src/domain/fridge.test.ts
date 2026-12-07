@@ -54,6 +54,26 @@ describe('sameFood', () => {
     expect(sameFood('lait', 'lait de coco')).toBe(false)
     expect(sameFood('coco', 'lait de coco')).toBe(true)
   })
+
+  it('does not take a compound name for one of its other words', () => {
+    expect(sameFood('beurre', 'haricot beurre')).toBe(false)
+    expect(sameFood('haricot', 'haricot beurre')).toBe(false)
+    expect(sameFood('haricot beurre', 'haricot beurre')).toBe(true)
+    expect(sameFood('lait', 'chocolat au lait')).toBe(false)
+    expect(sameFood('chocolat', 'chocolat au lait')).toBe(true)
+    expect(sameFood('lait', 'fromage bleu au lait de vache')).toBe(false)
+    expect(sameFood('noisette', 'pomme de terre noisette')).toBe(false)
+    expect(sameFood('pomme de terre', 'pomme de terre noisette')).toBe(true)
+    expect(sameFood('pomme', 'chou romanesco ou brocoli a pomme')).toBe(false)
+  })
+
+  it('does not take a pastry for pasta', () => {
+    expect(foodKey('Pâtes')).toBe('pate')
+    for (const term of ['pate brisee', 'pate feuilletee', 'pate a pizza', 'pate sablee', 'pate d amande', 'beurre de cacahuete ou pate d arachide']) {
+      expect(sameFood('pate', term)).toBe(false)
+    }
+    expect(sameFood('pate', 'pate alimentaire cuite')).toBe(true)
+  })
 })
 
 describe('lineTerms', () => {
@@ -143,6 +163,18 @@ describe('frequentFoods', () => {
   it('leaves out cupboard staples', () => {
     const r = recipe('r', 'Pâte', ['Eau du robinet', 'Sel', 'Poivre noir', 'Huile d’olive', 'Farine', 'Sucre', 'Courgette'])
     expect(frequentFoods([r])).toEqual(['Courgette'])
+  })
+
+  it('leaves out staples anywhere in the name, and spices', () => {
+    const r = recipe('r', 'Épicé', ['Fleur de sel', 'Gros sel', 'Bicarbonate', 'Maïzena', 'Cumin', 'Paprika', 'Cannelle', 'Herbes de Provence', 'Courgette'])
+    expect(frequentFoods([r])).toEqual(['Courgette'])
+  })
+
+  it('keeps a compound as its own quick pick', () => {
+    const a = recipe('a', 'A', ['Beurre'])
+    const b = recipe('b', 'B', ['Haricots beurre'])
+    const c = recipe('c', 'C', ['Haricots beurre'])
+    expect(frequentFoods([a, b, c])).toEqual(['Haricots beurre', 'Beurre'])
   })
 })
 

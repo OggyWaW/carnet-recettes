@@ -43,6 +43,7 @@ function renderAt(path = '/frigo') {
 }
 
 const section = (name: string) => screen.getByRole('region', { name })
+const findSection = (name: string) => screen.findByRole('region', { name })
 
 describe('Fridge', () => {
   beforeEach(async () => {
@@ -83,7 +84,7 @@ describe('Fridge', () => {
     const user = userEvent.setup()
     renderAt('/frigo?a=Tomate&a=Ail')
     expect(await screen.findByRole('button', { name: 'Retirer Ail' })).toBeInTheDocument()
-    expect(await within(section('Dans mes recettes')).findByText('Utilise : tomate, ail (2 sur 2)')).toBeInTheDocument()
+    expect(await within(await findSection('Dans mes recettes')).findByText('Utilise : tomate, ail (2 sur 2)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Retirer Ail' }))
     expect(screen.getByTestId('address')).toHaveTextContent('?a=Tomate')
   })
@@ -100,13 +101,39 @@ describe('Fridge', () => {
   it('limits the choice to 5 foods', async () => {
     renderAt('/frigo?a=Tomate&a=Ail&a=Oignon&a=Riz&a=Feta')
     expect(await screen.findByText('5 aliments au maximum.')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Ajouter un aliment' })).toBeDisabled()
+    const input = screen.getByRole('combobox', { name: 'Ajouter un aliment' })
+    expect(input).toHaveAttribute('aria-disabled', 'true')
     expect(screen.queryByRole('group', { name: 'Souvent dans tes recettes' })).not.toBeInTheDocument()
+  })
+
+  it('keeps focus on the search after choosing the 5th food with Enter', async () => {
+    const user = userEvent.setup()
+    renderAt('/frigo?a=Ail&a=Oignon&a=Riz&a=Feta')
+    const input = await screen.findByRole('combobox', { name: 'Ajouter un aliment' })
+    await user.type(input, 'tom')
+    await screen.findAllByRole('option')
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('5 aliments au maximum.')).toBeInTheDocument()
+    expect(input).toHaveFocus()
+    await user.type(input, 'cou')
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+  })
+
+  it('cleans the address: no empty value, no duplicate, 5 at most', async () => {
+    renderAt('/frigo?a=Tomate&a=tomates&a=&a=Ail&a=Oignon&a=Riz&a=Feta&a=Curry')
+    const chips = await screen.findByRole('list', { name: 'Aliments choisis' })
+    expect(within(chips).getAllByRole('listitem').map((li) => li.firstChild?.textContent)).toEqual(['Tomate', 'Ail', 'Oignon', 'Riz', 'Feta'])
+  })
+
+  it('shows no empty result while the recipes load', async () => {
+    renderAt('/frigo?a=Tomate')
+    expect(screen.queryByText('Aucune recette avec ces aliments.')).not.toBeInTheDocument()
+    expect(await within(await findSection('Dans mes recettes')).findByRole('link', { name: /Curry/ })).toBeInTheDocument()
   })
 
   it('says when a space has nothing', async () => {
     renderAt('/frigo?a=Feta')
-    expect(await within(section('Dans mes recettes')).findByText('Aucune recette avec ces aliments.')).toBeInTheDocument()
+    expect(await within(await findSection('Dans mes recettes')).findByText('Aucune recette avec ces aliments.')).toBeInTheDocument()
     expect(within(section('Dans le catalogue')).getByText('Aucune recette avec ces aliments.')).toBeInTheDocument()
   })
 

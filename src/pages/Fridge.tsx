@@ -42,7 +42,9 @@ export function Fridge() {
   const foods = useFoods()
   const back = useBack('/')
   const [params, setParams] = useSearchParams()
-  const picked = readPicked(params.getAll('a'))
+  const address = params.toString()
+  // Même adresse, même tableau : la recherche d'aliment n'est pas recalculée à chaque rendu.
+  const picked = useMemo(() => readPicked(new URLSearchParams(address).getAll('a')), [address])
   const [copy, setCopy] = useState<CopyState>({ kind: 'idle' })
 
   const options = useMemo(() => fridgeOptions(foods ? [...foods.values()] : [], recipes ?? [], foods), [foods, recipes])
@@ -119,6 +121,8 @@ export function Fridge() {
 
       {picked.length === 0 ? (
         <p className="fridge__hint">Choisis 1 à 5 aliments à utiliser.</p>
+      ) : recipes === undefined ? (
+        <div aria-busy="true" />
       ) : (
         <>
           <Results title="Dans mes recettes" matches={matches.filter((m) => m.recipe.status === 'approuvee')} total={picked.length} />
@@ -213,11 +217,13 @@ function FoodPicker({
         role="combobox"
         aria-label="Ajouter un aliment"
         aria-expanded={open}
-        aria-controls={`${id}-list`}
+        aria-controls={open ? `${id}-list` : undefined}
         aria-activedescendant={open ? `${id}-opt-${active}` : undefined}
         autoComplete="off"
         placeholder="ex. courgette, tomate"
-        disabled={disabled}
+        // Pas « disabled » : le champ garderait le focus perdu au 5e aliment choisi au clavier.
+        aria-disabled={disabled || undefined}
+        readOnly={disabled}
         value={text}
         onChange={(e) => {
           setText(e.target.value)
@@ -226,7 +232,7 @@ function FoodPicker({
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
             e.preventDefault()
-            setActive((a) => Math.min(matches.length - 1, a + 1))
+            setActive((a) => Math.max(0, Math.min(matches.length - 1, a + 1)))
           } else if (e.key === 'ArrowUp') {
             e.preventDefault()
             setActive((a) => Math.max(0, a - 1))

@@ -26,15 +26,37 @@ export function foodKey(text: string): string {
 }
 
 /**
- * Noms composés où le premier mot désigne autre chose :
- * « Pomme » ne doit pas trouver « Pommes de terre », ni « Lait » le « Lait de coco ».
+ * Noms composés et les mots qu'ils cachent : dans ces noms, ces mots désignent autre chose.
+ * « Pomme » ne doit pas trouver « Pommes de terre », ni « Beurre » les « Haricots beurre »,
+ * ni « Pâtes » la « Pâte brisée » ; « Coco » trouve bien le « Lait de coco ».
  */
-const COMPOUNDS = ['pomme de terre', 'lait de coco', 'noix de coco', 'beurre de cacahuete', 'creme de marron', 'pate de curry']
+const COMPOUNDS: Record<string, string[]> = {
+  'pomme de terre': ['pomme', 'terre'],
+  'pomme de terre noisette': ['noisette'],
+  'brocoli a pomme': ['pomme'],
+  'lait de coco': ['lait'],
+  'noix de coco': ['noix'],
+  'au lait': ['lait'],
+  'beurre de cacahuete': ['beurre'],
+  'haricot beurre': ['haricot', 'beurre'],
+  'creme de marron': ['creme'],
+  'pate de curry': ['pate'],
+  'pate brisee': ['pate'],
+  'pate feuilletee': ['pate'],
+  'pate sablee': ['pate'],
+  'pate a pizza': ['pate'],
+  'pate a tartiner': ['pate'],
+  'pate d amande': ['pate'],
+  'pate d arachide': ['pate'],
+}
 
-/** Vrai si l'aliment choisi (clé) apparaît comme suite de mots entière dans le nom (clé). */
+/** Vrai si la suite de mots a se trouve, mots entiers, dans b. */
+const inside = (a: string, b: string) => ` ${b} `.includes(` ${a} `)
+
+/** Vrai si l'aliment choisi (clé) apparaît comme suite de mots entière dans le nom (clé), hors nom composé qui le cache. */
 export function sameFood(pick: string, term: string): boolean {
-  if (!pick || !` ${term} `.includes(` ${pick} `)) return false
-  return !COMPOUNDS.some((c) => c !== pick && c.startsWith(`${pick} `) && ` ${term} `.includes(` ${c} `))
+  if (!pick || !inside(pick, term)) return false
+  return !Object.entries(COMPOUNDS).some(([c, hidden]) => hidden.includes(pick) && inside(c, term))
 }
 
 /** Clés d'une ligne : son libellé et, si l'aliment est connu, son nom Ciqual. */
@@ -87,10 +109,14 @@ export function fridgeOptions(foods: Food[], recipes: Recipe[], foodMap?: Map<st
       if (key && !options.has(key)) options.set(key, { label, inRecipes: true })
     }
   }
+  // Tri rapide : un aliment dont un mot manque à toutes mes recettes n'y est pas.
+  const words = new Set(terms.flatMap((t) => t.split(' ')))
   for (const f of foods) {
     const label = shortName(f.name)
     const key = foodKey(label)
-    if (key && !options.has(key)) options.set(key, { label, inRecipes: terms.some((t) => sameFood(key, t)) })
+    if (!key || options.has(key)) continue
+    const inRecipes = key.split(' ').every((w) => words.has(w)) && terms.some((t) => sameFood(key, t))
+    options.set(key, { label, inRecipes })
   }
   return [...options.values()]
 }
@@ -126,9 +152,14 @@ export function searchFridge(options: FridgeOption[], query: string, exclude: st
 }
 
 /** Placard plutôt que frigo : jamais proposés en raccourci. */
-const STAPLES = ['eau', 'sel', 'poivre', 'huile', 'sucre', 'cassonade', 'farine', 'levure', 'bouillon', 'vinaigre', 'epice']
+const STAPLES = [
+  'eau', 'sel', 'poivre', 'huile', 'sucre', 'cassonade', 'farine', 'levure', 'bouillon', 'vinaigre', 'epice',
+  'bicarbonate', 'maizena', 'fecule', 'cumin', 'paprika', 'cannelle', 'curcuma', 'muscade', 'curry',
+  'herbe de provence', 'laurier', 'vanille', 'cacao',
+]
 
-const isStaple = (key: string) => STAPLES.some((s) => key === s || key.startsWith(`${s} `))
+/** Un ingrédient de placard, où que soit le mot : « Fleur de sel », « Gros sel », « Sucre vanillé ». */
+const isStaple = (key: string) => STAPLES.some((s) => sameFood(s, key))
 
 /**
  * Aliments périssables présents dans le plus grand nombre de mes recettes, écrits comme dans mes fiches.
