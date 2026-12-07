@@ -1,7 +1,7 @@
 /* La page tient dans la hauteur de l'écran : le calendrier prend toute la place entre l'en-tête et le bouton d'envoi. */
 .page.week {
   box-sizing: border-box;
-  height: calc(100dvh - var(--nav-height) - env(safe-area-inset-bottom));
+  height: calc(var(--app-height, 100dvh) - var(--nav-height) - env(safe-area-inset-bottom));
   padding-top: 20px;
   padding-bottom: 12px;
   display: flex;
