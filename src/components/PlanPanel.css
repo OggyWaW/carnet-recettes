@@ -92,6 +92,7 @@
   font-size: 10.5px;
   line-height: 1.15;
   color: var(--color-muted);
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 

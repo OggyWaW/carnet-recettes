@@ -81,7 +81,8 @@ describe('RecipePicker', () => {
     open()
     const picker = screen.getByRole('dialog')
     await within(picker).findByRole('button', { name: CURRY.name })
-    expect(within(picker).getByRole('searchbox', { name: 'Rechercher une recette' })).toHaveFocus()
+    // Le panneau prend le focus, pas la recherche : le clavier du téléphone ne s'ouvre pas tout seul.
+    expect(picker).toHaveFocus()
     await user.click(within(picker).getByRole('button', { name: 'Catalogue' }))
     expect(within(picker).queryByRole('list', { name: 'Recettes' })).not.toBeInTheDocument()
     await user.type(within(picker).getByRole('searchbox'), 'salade')

@@ -196,7 +196,7 @@ describe('Week', () => {
     renderAt()
     const add = await screen.findByRole('button', { name: 'Ajouter une recette à lundi 7 midi' })
     await user.click(add)
-    expect(within(screen.getByRole('dialog')).getByRole('searchbox')).toHaveFocus()
+    expect(screen.getByRole('dialog')).toHaveFocus()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(add).toHaveFocus()

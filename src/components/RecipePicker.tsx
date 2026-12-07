@@ -101,9 +101,8 @@ export function RecipePicker({ date, meal, onClose }: { date: string; meal: Meal
         aria-label="Rechercher une recette"
         placeholder="Recette ou ingrédient"
         value={query}
+        // Pas de focus automatique : sur téléphone, le clavier cacherait les cartes.
         onChange={(e) => setQuery(e.target.value)}
-        // Le panneau vient de s'ouvrir sur un geste : la recherche est la suite logique.
-        autoFocus
       />
       <div className="recipe-picker__tabs" role="group" aria-label="Espace">
         {SPACES.map((s) => (
