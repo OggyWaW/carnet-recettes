@@ -1,0 +1,17 @@
+.status-badge {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 8px;
+}
+
+.status-badge--approuvee {
+  background: var(--color-approved-bg);
+  color: var(--color-approved-ink);
+}
+
+.status-badge--a-tester {
+  background: var(--color-totest-bg);
+  color: var(--color-totest-ink);
+}

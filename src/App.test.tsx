@@ -9,8 +9,8 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Ajouter une recette' })).toBeInTheDocument()
   })
 
-  it('opens the recipe list by default', () => {
+  it('opens the recipe list by default', async () => {
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Mes recettes' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mes recettes' })).toBeInTheDocument()
   })
 })
