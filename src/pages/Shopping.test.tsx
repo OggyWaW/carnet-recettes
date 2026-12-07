@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { CURRY } from '../domain/__fixtures__/curry'
@@ -59,7 +59,8 @@ describe('Shopping', () => {
     const pois = await screen.findByRole('checkbox', { name: /Pois chiches cuits/ })
     expect(pois).toHaveAccessibleName('Pois chiches cuits 480 g')
     await user.click(pois)
-    expect(pois).toBeChecked()
+    // La case suit la base : cochée une fois l'écriture IndexedDB faite.
+    await waitFor(() => expect(pois).toBeChecked())
 
     first.unmount()
     renderAt('/courses')
@@ -90,7 +91,9 @@ describe('Shopping', () => {
     await addToShopping(CURRY, 4)
     const user = userEvent.setup()
     const view = renderAt('/courses')
-    await user.click(await screen.findByRole('checkbox', { name: /Pois chiches cuits/ }))
+    const pois = await screen.findByRole('checkbox', { name: /Pois chiches cuits/ })
+    await user.click(pois)
+    await waitFor(() => expect(pois).toBeChecked())
     view.unmount()
     await addToShopping(CURRY, 4)
     renderAt('/courses')
