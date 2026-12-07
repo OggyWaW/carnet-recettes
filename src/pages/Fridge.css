@@ -1,0 +1,144 @@
+.fridge {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fridge__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fridge__back {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 3px 0 var(--color-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.fridge__picker input {
+  width: 100%;
+}
+
+.fridge__picker input:disabled {
+  opacity: 0.5;
+}
+
+.fridge__hint {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.fridge__quick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fridge__quick-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.fridge__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fridge__section h2 {
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+.fridge__empty {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.fridge__results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fridge__result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-solid);
+  color: var(--color-ink);
+}
+
+.fridge__thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--color-ink);
+}
+
+.fridge__thumb img,
+.fridge__thumb > .recipe-tile {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fridge__result-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fridge__result-name {
+  font-weight: 700;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.fridge__result-used {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.fridge__claude {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.fridge__claude p {
+  margin: 0;
+}
+
+.fridge__message {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  user-select: all;
+}

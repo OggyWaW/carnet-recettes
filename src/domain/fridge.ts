@@ -2,32 +2,45 @@ import { normalize } from './text'
 import { totalMinutes } from './time'
 import type { Food, IngredientLine, Recipe } from './types'
 
-/** « Courgette, pulpe et peau, crue » → « Courgette » : le nom Ciqual sans ses précisions. */
+/** « Courgette, pulpe et peau, crue » → « Courgette » ; « Beurre doux (base) » → « Beurre doux ». */
 export function shortName(text: string): string {
-  return text.split(',')[0].trim()
+  return text
+    .split(',')[0]
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /**
- * Clé de comparaison d'un aliment : nom court normalisé, sans pluriel.
+ * Clé de comparaison : nom court normalisé, sans pluriel.
  * « Courgettes », « Courgette, crue » et « Courgette, cuite » donnent toutes « courgette ».
  * Les mots de 4 lettres ou moins gardent leur fin (« riz », « pois », « noix »).
  */
 export function foodKey(text: string): string {
   return normalize(shortName(text))
+    .replace(/[’']/g, ' ')
     .split(/\s+/)
     .filter(Boolean)
     .map((w) => (w.length > 4 ? w.replace(/[sx]$/, '') : w))
     .join(' ')
 }
 
-/** Nom affiché d'une ligne : nom court Ciqual si l'aliment est connu, sinon le libellé saisi. */
-function lineLabel(line: IngredientLine, foods?: Map<string, Food>): string {
-  const food = line.ciqualCode ? foods?.get(line.ciqualCode) : undefined
-  return food ? shortName(food.name) : line.label.trim()
+/**
+ * Noms composés où le premier mot désigne autre chose :
+ * « Pomme » ne doit pas trouver « Pommes de terre », ni « Lait » le « Lait de coco ».
+ */
+const COMPOUNDS = ['pomme de terre', 'lait de coco', 'noix de coco', 'beurre de cacahuete', 'creme de marron', 'pate de curry']
+
+/** Vrai si l'aliment choisi (clé) apparaît comme suite de mots entière dans le nom (clé). */
+export function sameFood(pick: string, term: string): boolean {
+  if (!pick || !` ${term} `.includes(` ${pick} `)) return false
+  return !COMPOUNDS.some((c) => c !== pick && c.startsWith(`${pick} `) && ` ${term} `.includes(` ${c} `))
 }
 
-export function lineKey(line: IngredientLine, foods?: Map<string, Food>): string {
-  return foodKey(lineLabel(line, foods))
+/** Clés d'une ligne : son libellé et, si l'aliment est connu, son nom Ciqual. */
+export function lineTerms(line: IngredientLine, foods?: Map<string, Food>): string[] {
+  const food = line.ciqualCode ? foods?.get(line.ciqualCode) : undefined
+  return [foodKey(line.label), ...(food ? [foodKey(food.name)] : [])].filter(Boolean)
 }
 
 const live = (recipes: Recipe[]) => recipes.filter((r) => !r.deletedAt)
@@ -44,8 +57,8 @@ export interface FridgeMatch {
 export function matchRecipes(recipes: Recipe[], picked: string[], foods?: Map<string, Food>): FridgeMatch[] {
   return live(recipes)
     .map((recipe) => {
-      const keys = new Set(recipe.ingredients.map((l) => lineKey(l, foods)).filter(Boolean))
-      return { recipe, used: picked.filter((p) => keys.has(foodKey(p))) }
+      const terms = recipe.ingredients.flatMap((l) => lineTerms(l, foods))
+      return { recipe, used: picked.filter((p) => terms.some((t) => sameFood(foodKey(p), t))) }
     })
     .filter((m) => m.used.length > 0)
     .sort(
@@ -62,13 +75,14 @@ export interface FridgeOption {
   inRecipes: boolean
 }
 
-/** Aliments proposables : ceux de mes recettes (libellés libres compris), puis toute la table Ciqual. */
-export function fridgeOptions(foods: Food[], recipes: Recipe[]): FridgeOption[] {
-  const byCode = new Map(foods.map((f) => [f.code, f]))
+/** Aliments proposables : ceux de mes recettes (tels que je les ai écrits), puis toute la table Ciqual. */
+export function fridgeOptions(foods: Food[], recipes: Recipe[], foodMap?: Map<string, Food>): FridgeOption[] {
+  const byCode = foodMap ?? new Map(foods.map((f) => [f.code, f]))
+  const terms = live(recipes).flatMap((r) => r.ingredients.flatMap((l) => lineTerms(l, byCode)))
   const options = new Map<string, FridgeOption>()
   for (const r of live(recipes)) {
     for (const l of r.ingredients) {
-      const label = lineLabel(l, byCode)
+      const label = shortName(l.label)
       const key = foodKey(label)
       if (key && !options.has(key)) options.set(key, { label, inRecipes: true })
     }
@@ -76,7 +90,7 @@ export function fridgeOptions(foods: Food[], recipes: Recipe[]): FridgeOption[] 
   for (const f of foods) {
     const label = shortName(f.name)
     const key = foodKey(label)
-    if (key && !options.has(key)) options.set(key, { label, inRecipes: false })
+    if (key && !options.has(key)) options.set(key, { label, inRecipes: terms.some((t) => sameFood(key, t)) })
   }
   return [...options.values()]
 }
@@ -111,25 +125,39 @@ export function searchFridge(options: FridgeOption[], query: string, exclude: st
     .map((x) => x.o)
 }
 
-/** Aliments présents dans le plus grand nombre de mes recettes. */
-export function frequentFoods(recipes: Recipe[], foods?: Map<string, Food>, limit = 8): string[] {
-  const counts = new Map<string, { label: string; count: number }>()
+/** Placard plutôt que frigo : jamais proposés en raccourci. */
+const STAPLES = ['eau', 'sel', 'poivre', 'huile', 'sucre', 'cassonade', 'farine', 'levure', 'bouillon', 'vinaigre', 'epice']
+
+const isStaple = (key: string) => STAPLES.some((s) => key === s || key.startsWith(`${s} `))
+
+/**
+ * Aliments périssables présents dans le plus grand nombre de mes recettes, écrits comme dans mes fiches.
+ * Une variante (« Beurre doux ») rejoint l'aliment plus simple s'il existe (« Beurre ») : un seul raccourci, qui les trouve toutes.
+ */
+export function frequentFoods(recipes: Recipe[], limit = 8): string[] {
+  const groups = new Map<string, { label: string; recipes: Set<string> }>()
   for (const r of live(recipes)) {
-    const seen = new Set<string>()
     for (const l of r.ingredients) {
-      const label = lineLabel(l, foods)
+      const label = shortName(l.label)
       const key = foodKey(label)
-      if (!key || seen.has(key)) continue
-      seen.add(key)
-      const entry = counts.get(key)
-      if (entry) entry.count++
-      else counts.set(key, { label, count: 1 })
+      if (!key || isStaple(key)) continue
+      const group = groups.get(key) ?? { label, recipes: new Set<string>() }
+      group.recipes.add(r.id)
+      groups.set(key, group)
     }
   }
-  return [...counts.values()]
-    .sort((a, b) => b.count - a.count || byFr(a.label, b.label))
+  // Des noms les plus courts aux plus longs : chaque variante rejoint le premier aliment plus simple qu'elle contient.
+  const keys = [...groups.keys()].sort((a, b) => a.length - b.length)
+  for (const key of keys) {
+    const parent = keys.find((k) => k !== key && groups.has(k) && sameFood(k, key))
+    if (!parent) continue
+    for (const id of groups.get(key)!.recipes) groups.get(parent)!.recipes.add(id)
+    groups.delete(key)
+  }
+  return [...groups.values()]
+    .sort((a, b) => b.recipes.size - a.recipes.size || byFr(a.label, b.label))
     .slice(0, limit)
-    .map((e) => e.label)
+    .map((g) => g.label)
 }
 
 /** « a », « a et b », « a, b et c ». */

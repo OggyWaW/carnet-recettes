@@ -5,8 +5,9 @@ import {
   foodKey,
   fridgeOptions,
   frequentFoods,
-  lineKey,
+  lineTerms,
   matchRecipes,
+  sameFood,
   searchFridge,
   shortName,
 } from './fridge'
@@ -23,8 +24,9 @@ const recipe = (id: string, name: string, labels: string[], extra: Partial<Recip
 })
 
 describe('shortName and foodKey', () => {
-  it('keeps the part before the first comma', () => {
+  it('keeps the part before the first comma, without brackets', () => {
     expect(shortName(' Courgette, crue ')).toBe('Courgette')
+    expect(shortName('Beurre doux (base)')).toBe('Beurre doux')
   })
 
   it('brings plurals, accents and Ciqual variants together', () => {
@@ -38,11 +40,27 @@ describe('shortName and foodKey', () => {
   })
 })
 
-describe('lineKey', () => {
-  it('uses the Ciqual name when the food is known, the label otherwise', () => {
+describe('sameFood', () => {
+  it('finds a food as whole words inside a longer name', () => {
+    expect(sameFood('poulet', 'filet de poulet')).toBe(true)
+    expect(sameFood('oeuf', 'oeuf cru')).toBe(true)
+    expect(sameFood('pois chiche', 'pois chiche cuit')).toBe(true)
+    expect(sameFood('ail', 'caille')).toBe(false)
+  })
+
+  it('does not take a compound name for its first word', () => {
+    expect(sameFood('pomme', 'pomme de terre')).toBe(false)
+    expect(sameFood('pomme de terre', 'pomme de terre')).toBe(true)
+    expect(sameFood('lait', 'lait de coco')).toBe(false)
+    expect(sameFood('coco', 'lait de coco')).toBe(true)
+  })
+})
+
+describe('lineTerms', () => {
+  it('uses the label and, when known, the Ciqual name', () => {
     const tomates = CURRY.ingredients.find((i) => i.ciqualCode === 'f-tomate')!
-    expect(lineKey(tomates, FOOD_MAP)).toBe('tomate')
-    expect(lineKey(tomates)).toBe('tomate concassee')
+    expect(lineTerms(tomates, FOOD_MAP)).toEqual(['tomate concassee', 'tomate'])
+    expect(lineTerms(tomates)).toEqual(['tomate concassee'])
   })
 })
 
@@ -51,6 +69,11 @@ describe('matchRecipes', () => {
     const [m] = matchRecipes([CURRY], ['Tomate', 'Ail', 'Feta'], FOOD_MAP)
     expect(m.recipe.id).toBe('curry')
     expect(m.used).toEqual(['Tomate', 'Ail'])
+  })
+
+  it('finds what I wrote differently', () => {
+    const r = recipe('r', 'Quiche', ['Œufs', 'Filets de poulet', 'Pommes de terre'])
+    expect(matchRecipes([r], ['Oeuf', 'Poulet', 'Pomme'])[0].used).toEqual(['Oeuf', 'Poulet'])
   })
 
   it('ranks by foods used, then by total time, then by name', () => {
@@ -69,7 +92,7 @@ describe('matchRecipes', () => {
   })
 
   it('counts a food used twice in a recipe once', () => {
-    const cake = recipe('cake', 'Gâteau', ['Beurre', 'Beurres'])
+    const cake = recipe('cake', 'Gâteau', ['Beurre doux (base)', 'Beurre doux (décor)'])
     expect(matchRecipes([cake], ['Beurre'])[0].used).toEqual(['Beurre'])
   })
 })
@@ -78,9 +101,17 @@ describe('fridgeOptions and searchFridge', () => {
   const freeLine = recipe('cookies', 'Cookies', ['M&M’s'])
   const options = fridgeOptions(FOODS, [CURRY, freeLine])
 
-  it('puts foods of my recipes first', () => {
-    const [first] = searchFridge(options, 'tom', [])
-    expect(first).toEqual({ label: 'Tomate', inRecipes: true })
+  it('offers foods of my recipes first, my own labels included', () => {
+    const found = searchFridge(options, 'tom', [])
+    expect(found.slice(0, 2)).toEqual([
+      { label: 'Tomate', inRecipes: true },
+      { label: 'Tomates concassées', inRecipes: true },
+    ])
+  })
+
+  it('marks Ciqual foods my recipes contain', () => {
+    expect(searchFridge(options, 'tom', [])).toContainEqual({ label: 'Tomate', inRecipes: true })
+    expect(fridgeOptions(FOODS, []).every((o) => !o.inRecipes)).toBe(true)
   })
 
   it('does not offer a food already chosen', () => {
@@ -94,16 +125,24 @@ describe('fridgeOptions and searchFridge', () => {
   it('returns nothing for an empty query', () => {
     expect(searchFridge(options, '  ', [])).toEqual([])
   })
-
-  it('marks Ciqual foods absent from my recipes', () => {
-    expect(fridgeOptions([...FOODS], []).every((o) => !o.inRecipes)).toBe(true)
-  })
 })
 
 describe('frequentFoods', () => {
-  it('lists the foods found in the most recipes first', () => {
-    const other = recipe('o', 'Soupe', ['Ail', 'Oignons'])
-    expect(frequentFoods([CURRY, other], FOOD_MAP).slice(0, 2)).toEqual(['Ail', 'Oignon'])
+  it('lists the foods found in the most recipes first, as I wrote them', () => {
+    const other = recipe('o', 'Soupe', ['Ail', 'Oignon'])
+    expect(frequentFoods([CURRY, other]).slice(0, 2)).toEqual(['Ail', 'Oignon'])
+  })
+
+  it('folds variants into the simpler food when there is one', () => {
+    const a = recipe('a', 'A', ['Beurre doux (base)', 'Filets de poulet'])
+    const b = recipe('b', 'B', ['Beurre', 'Beurre salé'])
+    const c = recipe('c', 'C', ['Pommes de terre', 'Pommes'])
+    expect(frequentFoods([a, b, c])).toEqual(['Beurre', 'Filets de poulet', 'Pommes', 'Pommes de terre'])
+  })
+
+  it('leaves out cupboard staples', () => {
+    const r = recipe('r', 'Pâte', ['Eau du robinet', 'Sel', 'Poivre noir', 'Huile d’olive', 'Farine', 'Sucre', 'Courgette'])
+    expect(frequentFoods([r])).toEqual(['Courgette'])
   })
 })
 

@@ -29,8 +29,8 @@ describe('BottomNav', () => {
     expect(screen.getByRole('link', { name: 'Ajouter une recette' })).toHaveAttribute('href', '/nouvelle?dans=a-tester')
   })
 
-  it('stays hidden on full-screen pages', () => {
-    renderAt('/recette/curry')
+  it.each(['/recette/curry', '/frigo'])('stays hidden on %s', (path) => {
+    renderAt(path)
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
 })

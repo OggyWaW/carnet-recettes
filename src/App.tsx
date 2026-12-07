@@ -3,6 +3,7 @@ import { HashRouter, Route, Routes } from 'react-router-dom'
 import { BottomNav } from './components/BottomNav'
 import { SyncBanner } from './components/SyncBanner'
 import { CookingMode } from './pages/CookingMode'
+import { Fridge } from './pages/Fridge'
 import { Placeholder } from './pages/Placeholder'
 import { RecipeDetail } from './pages/RecipeDetail'
 import { RecipeEdit } from './pages/RecipeEdit'
@@ -28,7 +29,8 @@ export default function App() {
         {/* key : changer d'onglet repart d'une recherche vide. */}
         <Route path="/" element={<RecipeList key="mes-recettes" status="approuvee" />} />
         <Route path="/catalogue" element={<RecipeList key="catalogue" status="a-tester" />} />
-        <Route path="/semaine" element={<Placeholder title="Semaine : bientôt disponible" />} />
+        <Route path="/frigo" element={<Fridge />} />
+        <Route path="/semaine"element={<Placeholder title="Semaine : bientôt disponible" />} />
         <Route path="/nouvelle" element={<RecipeEdit />} />
         <Route path="/recette/:id" element={<RecipeDetail />} />
         <Route path="/recette/:id/modifier" element={<RecipeEdit />} />

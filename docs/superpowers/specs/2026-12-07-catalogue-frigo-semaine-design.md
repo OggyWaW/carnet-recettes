@@ -120,7 +120,13 @@ Un aliment choisi correspond à une ligne d'ingrédient si leurs **noms courts n
 - Nom court : la partie avant la première virgule du nom Ciqual (« Courgette, pulpe et peau, crue » → « courgette »). Pour une ligne sans aliment Ciqual, c'est son libellé.
 - Normalisation : minuscules, sans accents, sans « s » ou « x » final par mot, espaces simplifiés (fonction `normalize` existante, plus le pluriel).
 
-Ainsi « Courgettes » (libellé libre), « Courgette, crue » et « Courgette, cuite » se rejoignent. Les variantes trop différentes (« Filet de poulet » contre « Poulet, rôti ») ne se rejoignent pas : on l'accepte pour cette version.
+Ainsi « Courgettes » (libellé libre), « Courgette, crue » et « Courgette, cuite » se rejoignent.
+
+**Ajusté à l'implémentation (essai sur les vraies recettes) :**
+- Les noms Ciqual réels n'ont souvent pas de virgule (« Oeuf cru », « Beurre à 80% MG minimum ») : l'égalité stricte ratait trop.
+- Une ligne correspond si l'aliment choisi apparaît **comme suite de mots entiers** dans son libellé ou dans son nom Ciqual : « Poulet » trouve « Filets de poulet », « Œuf » trouve « Oeuf cru ».
+- Exception pour les noms composés connus (« pomme de terre », « lait de coco », « noix de coco »…) : « Pomme » ne trouve pas « Pommes de terre ».
+- Les options et les pastilles rapides montrent les libellés de tes fiches, pas les noms Ciqual. Les pastilles rapides ignorent les produits de placard (eau, sel, poivre, huile, sucre, farine, levure…) et regroupent les variantes (« Beurre doux » rejoint « Beurre »).
 
 ### 6.3 Classement
 
