@@ -80,7 +80,7 @@
   - ail cru 130 / 6 / 24 / 0,5 — pâte de curry 100 / 2 / 10 / 8 ; huile d'olive 900 / 0 / 0 / 100 (densité 0,92)
   - Recette curry : 480 g, 400 ml, 400 g, 240 g, 100 g, 1 pièce (110 g), 2 pièces (5 g), 2 `cas`.
 - [ ] **Step 3:** Run → FAIL.
-- [ ] **Step 4:** Implémenter. `PIECE_WEIGHTS` dans `units.ts` : clé = code Ciqual, ex. œuf 50, oignon 110, gousse d'ail 5, citron 120, tomate 120, carotte 100, pomme de terre 150. `DENSITIES` (g/ml) : huiles 0,92, lait 1,03, crème 1,0, miel 1,4, sirop d'érable 1,32.
+- [ ] **Step 4:** Implémenter. `normalize` dans `src/domain/text.ts` (réutilisé Task 3). `PIECE_WEIGHTS` et `DENSITIES` dans `units.ts` : clé = début du nom d'aliment normalisé (pas le code Ciqual, inconnu avant Task 3 ; un préfixe couvre les variantes), clé la plus longue prioritaire, limite de mot respectée (« ail » ne prend pas « aile »). Ex. œuf 50, oignon 110, gousse d'ail 5, citron 120, tomate 120, carotte 100, pomme de terre 150. `DENSITIES` (g/ml) : huiles 0,92, lait 1,03, crème 1,0, miel 1,4, sirop d'érable 1,32.
 - [ ] **Step 5:** Run → PASS. Commit `feat(domain): nutrition and units`.
 
 ### Task 3: Table Ciqual et recherche
@@ -90,7 +90,8 @@
 - Test: `src/domain/search.test.ts`, `scripts/build-ciqual.test.mjs`
 
 **Interfaces:**
-- Produces: `normalize(s: string): string` (minuscules, sans accents) ; `searchFoods(foods: Food[], query: string, limit = 8): Food[]` (préfixe de mot d'abord, puis sous-chaîne) ; `loadFoods(): Promise<Map<string, Food>>` (fetch `ciqual.json`, mis en cache par le service worker).
+- Consumes: `normalize` de `src/domain/text.ts` (Task 2).
+- Produces: `searchFoods(foods: Food[], query: string, limit = 8): Food[]` (préfixe de mot d'abord, puis sous-chaîne) ; `loadFoods(): Promise<Map<string, Food>>` (fetch `ciqual.json`, mis en cache par le service worker).
 
 - [ ] **Step 1:** Télécharger la table Ciqual officielle (licence ouverte Etalab) depuis ciqual.anses.fr ; script qui produit `public/ciqual.json` `[code, nom, groupe, kcal, prot, gluc, lip]` ; valeurs « traces » / « < x » → 0, « - » → 0.
 - [ ] **Step 2: Tests** `searchFoods(foods,'epin')` renvoie « Épinard, cru » en premier ; `normalize('Œuf')` → `oeuf` ; parse `"< 0,5"` → 0 et `"12,3"` → 12.3.
