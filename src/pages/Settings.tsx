@@ -32,8 +32,10 @@ export function Settings() {
     try {
       await action()
     } catch (e) {
-      // Popup fermée ou bloquée : on reste sur l'état précédent.
-      setError(e instanceof Error && /popup|user_cancelled|cancel/i.test(e.message) ? 'Connexion annulée.' : 'Connexion impossible. Réessaie.')
+      // Popup fermée ou bloquée : on reste sur l'état précédent. Le code MSAL aide à diagnostiquer.
+      console.error(e)
+      const code = (e as { errorCode?: string }).errorCode ?? (e instanceof Error ? e.message : String(e))
+      setError(/user_cancelled|cancel/i.test(code) ? 'Connexion annulée.' : `Connexion impossible (${code}). Réessaie.`)
     } finally {
       setBusy(false)
     }

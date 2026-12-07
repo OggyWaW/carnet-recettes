@@ -37,12 +37,27 @@ export async function currentAccount(): Promise<AccountInfo | null> {
   return a.getActiveAccount() ?? a.getAllAccounts()[0] ?? null
 }
 
-/** Ouvre la popup Microsoft ; à appeler depuis un clic (sinon la popup est bloquée). */
-export async function signIn(): Promise<AccountInfo> {
-  const a = await getApp()
-  const result = await a.loginPopup({ scopes: SCOPES, prompt: 'select_account' })
-  a.setActiveAccount(result.account)
-  return result.account
+/**
+ * Marqueur MSAL « interaction en cours ». Une popup bloquée par le navigateur peut le laisser en place :
+ * chaque connexion suivante échoue alors avec interaction_in_progress jusqu'à la fermeture de l'onglet.
+ */
+const MSAL_INTERACTION_KEY = 'msal.interaction.status'
+
+let pendingSignIn: Promise<AccountInfo> | undefined
+
+/** Ouvre la popup Microsoft ; à appeler depuis un clic (sinon la popup est bloquée). Un double clic ne l'ouvre qu'une fois. */
+export function signIn(): Promise<AccountInfo> {
+  pendingSignIn ??= (async () => {
+    const a = await getApp()
+    // Aucune popup de cette page n'est ouverte : un marqueur restant est périmé.
+    sessionStorage.removeItem(MSAL_INTERACTION_KEY)
+    const result = await a.loginPopup({ scopes: SCOPES, prompt: 'select_account' })
+    a.setActiveAccount(result.account)
+    return result.account
+  })().finally(() => {
+    pendingSignIn = undefined
+  })
+  return pendingSignIn
 }
 
 /** Oublie le compte sur cet appareil ; les données locales et OneDrive restent. */

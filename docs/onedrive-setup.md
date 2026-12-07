@@ -6,9 +6,9 @@ Pour ça, Microsoft demande une « inscription d'application » : un identifiant
 
 ## 1. Créer l'inscription
 
-1. Ouvre https://entra.microsoft.com et connecte-toi avec ton compte Microsoft (celui de ton OneDrive).
-   - Si le portail indique que ton compte n'a pas d'annuaire (tenant), crée d'abord un compte Azure gratuit sur https://azure.microsoft.com/free : il crée l'annuaire par défaut. Aucun service payant n'est utilisé ensuite.
-2. Menu **Identité** › **Applications** › **Inscriptions d'applications** › **Nouvelle inscription**.
+1. Ouvre https://portal.azure.com et connecte-toi avec ton compte Microsoft (celui de ton OneDrive).
+   - Avec un compte personnel, entra.microsoft.com refuse la connexion (« le compte n'existe pas dans le client Microsoft Services »). Passer par portal.azure.com crée un « Répertoire par défaut » ; aucun abonnement ni essai Azure n'est nécessaire.
+2. Recherche **Inscriptions d'applications** › **Nouvelle inscription**.
 3. Remplis :
    - **Nom :** `Carnet de recettes` (c'est le nom du dossier créé dans OneDrive).
    - **Types de comptes pris en charge :** « Comptes Microsoft personnels uniquement ».

@@ -20,5 +20,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // Les tests ne dépendent pas du .env.local du développeur : synchro OneDrive désactivée.
+    env: { VITE_MSAL_CLIENT_ID: '' },
   },
 })
