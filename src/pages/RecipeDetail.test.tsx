@@ -107,7 +107,7 @@ describe('RecipeDetail', () => {
       await user.click(within(panel).getByRole('button', { name: 'Planifier jeudi 10 midi · 3 parts' }))
 
       expect(await screen.findByText('Planifiée jeudi 10 décembre, midi, pour 3 parts.')).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Voir la semaine' })).toHaveAttribute('href', '/semaine?du=2026-12-07')
+      expect(screen.getByRole('link', { name: 'Voir la semaine' })).toHaveAttribute('href', '/semaine')
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       const [slot] = (await getWeek()).slots
       expect(slot).toMatchObject({ date: '2026-12-10', meal: 'midi', recipeId: 'curry', servings: 3 })

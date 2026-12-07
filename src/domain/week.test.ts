@@ -10,6 +10,7 @@ import {
   longDayLabel,
   mealSummary,
   pruneSlots,
+  rangeTitle,
   recentRecipeIds,
   removeSlot,
   setSlotServings,
@@ -150,6 +151,16 @@ describe('weekTotals', () => {
     }
     state.slots[5] = { ...state.slots[5], deletedAt: '2026-12-02T10:00:00.000Z' }
     expect(weekTotals(state, '2026-12-07', '2026-12-08', recipes(CURRY, other))).toEqual(new Map([['curry', 6], ['soupe', 3]]))
+  })
+
+  it('covers as many days as shown', () => {
+    const state = { slots: [slot('a', '2026-12-16', 'midi', 'curry', 2), slot('b', '2026-12-17', 'midi', 'curry', 3)] }
+    expect(weekTotals(state, '2026-12-07', '2026-12-07', recipes(CURRY), 10)).toEqual(new Map([['curry', 2]]))
+  })
+
+  it('titles a range of days', () => {
+    expect(rangeTitle('2026-12-07')).toBe('7 → 16 déc.')
+    expect(rangeTitle('2026-11-28')).toBe('28 nov. → 7 déc.')
   })
 
   it('leaves out deleted recipes and a week already over', () => {

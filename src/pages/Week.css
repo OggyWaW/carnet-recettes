@@ -1,30 +1,55 @@
-/* La Semaine a son propre fond, plus clair : les photos ressortent. */
-body:has(.week) {
-  background: #f3f5ee;
-}
-
-.week {
+/* La page tient dans la hauteur de l'écran : le calendrier prend toute la place entre l'en-tête et le bouton d'envoi. */
+.page.week {
+  box-sizing: border-box;
+  height: calc(100dvh - var(--nav-height) - env(safe-area-inset-bottom));
+  padding-top: 20px;
+  padding-bottom: 12px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .week__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.week__title {
+  margin: 0;
+  font-size: 34px;
+}
+
+.week__range {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.week__nav {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.week__title {
-  flex: 1;
-  text-align: center;
-  font-size: 26px;
+.week__today-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink);
+  cursor: pointer;
 }
 
 .week__arrow {
-  flex: none;
-  width: var(--tap);
-  height: var(--tap);
+  width: 40px;
+  height: 40px;
   border: 0;
   padding: 0;
   border-radius: 50%;
@@ -37,102 +62,148 @@ body:has(.week) {
   cursor: pointer;
 }
 
-.week__days {
+/* ---------- Calendrier ---------- */
+
+.week__scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 46px;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+}
+
+.week__grid {
+  /* Deux jours et demi visibles : le demi jour montre qu'il y a une suite. */
+  --day: max(128px, calc((100cqw - 46px) / 2.5));
+  display: grid;
+  grid-template-columns: 46px repeat(10, var(--day));
+  grid-template-rows: auto 1fr 1fr;
+  min-height: 100%;
+}
+
+.week__labels,
+.week__day {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+
+.week__labels {
+  position: sticky;
+  left: calc(-1 * var(--gutter));
+  z-index: 2;
+  margin-left: calc(-1 * var(--gutter));
+  padding-left: var(--gutter);
+  width: calc(46px + var(--gutter));
+  background: var(--color-bg);
+}
+
+.week__label {
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-ink);
 }
 
 .week__day {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  scroll-snap-align: start;
 }
 
 .week__day--past {
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
-.week__day-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 2px;
-}
-
-.week__day h2 {
-  margin: 0;
-  font-weight: 800;
-  font-size: 20px;
-  color: var(--color-ink);
-}
-
-.week__today {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--color-primary);
-  color: var(--color-totest-ink);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-/* Un repas = une carte ; le soir un peu teinté pour le distinguer du midi. */
-.week__meal {
-  padding: 12px;
-  border-radius: 20px;
-  background: var(--color-surface);
-  box-shadow: 0 1px 0 var(--color-border-soft);
-}
-
-.week__meal--soir {
-  background: #eaf0e1;
-  box-shadow: none;
-}
-
-.week__meal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 36px;
-}
-
-.week__meal-label {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-ink);
-}
-
-.week__add {
-  min-height: 36px;
-  padding: 0 14px;
-  border: 0;
+.week__pill {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 5px 4px;
+  padding: 7px 0;
   border-radius: 999px;
   background: var(--color-ink);
   color: var(--color-surface);
-  font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  cursor: pointer;
+  text-align: center;
 }
 
-.week__empty {
-  margin: 4px 0 2px;
-  font-size: 14px;
-  color: #6f7c73;
+.week__day--today .week__pill {
+  background: var(--color-primary);
+}
+
+.week__slot {
+  display: flex;
+  padding: 5px;
+  min-height: 0;
+}
+
+.week__cell {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
+/* Un repas = une carte cernée, avec l'ombre pleine du reste de l'appli. */
+.week__card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px solid var(--color-ink);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink);
+}
+
+.week__cell--soir .week__card {
+  background: #f6f8f1;
+}
+
+.week__banner {
+  flex: none;
+  display: block;
+  height: 58px;
+  border-bottom: 2px solid var(--color-ink);
+  background: var(--color-ink);
+  container-type: size;
+}
+
+.week__banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.week__banner > .recipe-tile {
+  width: 100%;
+  height: 100%;
+}
+
+.week__banner .recipe-tile span {
+  font-size: 70cqh;
+  transform: none;
 }
 
 .week__dishes {
   list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 5px 7px 0;
 }
 
 .week__dish {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: block;
   width: 100%;
-  padding: 6px 0;
+  padding: 3px 0;
   border: 0;
   background: none;
   text-align: left;
@@ -141,24 +212,22 @@ body:has(.week) {
   cursor: pointer;
 }
 
-.week__dish-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
 .week__dish-name {
-  font-size: 16px;
-  font-weight: 600;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 700;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .week__course {
-  font-size: 12.5px;
-  font-weight: 600;
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .week__course--apero {
@@ -181,19 +250,60 @@ body:has(.week) {
   color: var(--color-muted);
 }
 
-.week__parts {
+.week__add {
   flex: none;
-  font-size: 13px;
-  color: var(--color-muted);
+  align-self: flex-end;
+  width: 28px;
+  height: 28px;
+  margin: auto 6px 6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
 }
 
+.week__empty {
+  flex: 1;
+  min-height: 90px;
+  border: 2px dashed var(--color-ink);
+  border-radius: 16px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink);
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.week__empty--off {
+  border-color: var(--color-border-soft);
+  cursor: default;
+}
+
+/* ---------- Envoi aux courses ---------- */
+
 .week__send {
+  flex: none;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
+}
+
+.week__send .button-primary {
+  width: 100%;
 }
 
 .week__sent {
   margin: 0;
+  font-size: 14px;
+}
+
+.week__sent:empty {
+  display: none;
 }

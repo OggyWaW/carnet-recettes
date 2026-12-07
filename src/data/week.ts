@@ -43,10 +43,10 @@ export const unplan = (id: string) => update((s) => removeSlot(s, id))
 
 export const changeServings = (id: string, servings: number) => update((s) => setSlotServings(s, id, servings))
 
-/** Envoie aux Courses les recettes de la semaine, d'aujourd'hui à dimanche ; renvoie le nombre de recettes envoyées. */
-export async function sendWeekToShopping(start: string, today: string): Promise<number> {
+/** Envoie aux Courses les recettes des `days` jours affichés, à partir d'aujourd'hui ; renvoie le nombre de recettes envoyées. */
+export async function sendWeekToShopping(start: string, today: string, days = 7): Promise<number> {
   const recipes = new Map((await db.recipes.toArray()).map((r) => [r.id, r]))
-  const totals = weekTotals(await getWeek(), start, today, recipes)
+  const totals = weekTotals(await getWeek(), start, today, recipes, days)
   if (totals.size === 0) return 0
   // Une recette déjà dans Courses avec les mêmes parts n'est pas renvoyée : ses articles cochés le restent.
   const current = new Map(liveEntries(await getShopping()).map((e) => [e.recipeId, e.servings]))

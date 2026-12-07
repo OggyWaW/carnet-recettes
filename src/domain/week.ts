@@ -51,8 +51,19 @@ export function weekStart(date: string): string {
   return addDays(date, -((day + 6) % 7))
 }
 
-export function weekDays(start: string): string[] {
-  return Array.from({ length: 7 }, (_, i) => addDays(start, i))
+export function weekDays(start: string, length = 7): string[] {
+  return Array.from({ length }, (_, i) => addDays(start, i))
+}
+
+/** Nombre de jours affichés par l'onglet Semaine, à partir d'aujourd'hui. */
+export const WINDOW_DAYS = 10
+
+/** « 7 → 16 déc. », ou « 28 nov. → 7 déc. » à cheval sur deux mois. */
+export function rangeTitle(start: string, length = WINDOW_DAYS): string {
+  const end = addDays(start, length - 1)
+  const month = (d: string) => fr(d, { month: 'short' })
+  const day = (d: string) => fr(d, { day: 'numeric' })
+  return month(start) === month(end) ? `${day(start)} → ${day(end)} ${month(end)}` : `${day(start)} ${month(start)} → ${day(end)} ${month(end)}`
 }
 
 /** Vrai pour une date AAAA-MM-JJ qui existe. */
@@ -162,10 +173,16 @@ export function mealSummary(items: { recipe: Recipe }[]): { name: string; more: 
   return { name: main.recipe.name, more: items.length - 1 }
 }
 
-/** Parts à acheter par recette, d'aujourd'hui (inclus) au dimanche de la semaine. */
-export function weekTotals(state: WeekState, start: string, today: string, recipes: Map<string, Recipe>): Map<string, number> {
+/** Parts à acheter par recette, d'aujourd'hui (inclus) au dernier des `days` jours affichés. */
+export function weekTotals(
+  state: WeekState,
+  start: string,
+  today: string,
+  recipes: Map<string, Recipe>,
+  days = 7,
+): Map<string, number> {
   const from = today > start ? today : start
-  const to = addDays(start, 6)
+  const to = addDays(start, days - 1)
   const totals = new Map<string, number>()
   for (const s of state.slots) {
     const recipe = recipes.get(s.recipeId)

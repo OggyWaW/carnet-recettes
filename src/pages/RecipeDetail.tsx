@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { MacroPanel } from '../components/MacroPanel'
 import { PlanPanel } from '../components/PlanPanel'
-import { longDayLabel, weekStart, type Meal } from '../domain/week'
+import { addDays, localDate, longDayLabel, WINDOW_DAYS, type Meal } from '../domain/week'
 import { RecipeTile } from '../components/RecipeTile'
 import { ServingsStepper } from '../components/ServingsStepper'
 import { StatusBadge } from '../components/StatusBadge'
@@ -73,7 +73,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
     // Après le rendu : tant que le panneau est ouvert, la page derrière est inerte.
     setTimeout(() => planButton.current?.focus())
   }
-  const [planned, setPlanned] = useState<{ date: string; meal: Meal; servings: number } | null>(null)
+  const [planned, setPlanned] = useState<{ date: string; meal: Meal; servings: number; link: string } | null>(null)
   const back = useBack(SPACE_PATH[recipe.status])
   const inCatalogue = recipe.status === 'a-tester'
   const [kept, setKept] = useState(false)
@@ -245,7 +245,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
           {planned && (
             <>
               Planifiée {longDayLabel(planned.date)}, {planned.meal}, pour {planned.servings} part{planned.servings > 1 ? 's' : ''}.{' '}
-              <Link to={`/semaine?du=${weekStart(planned.date)}`}>Voir la semaine</Link>
+              <Link to={planned.link}>Voir la semaine</Link>
             </>
           )}
         </p>
@@ -256,7 +256,9 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
             onCancel={closePlan}
             onDone={(date, meal, parts) => {
               closePlan()
-              setPlanned({ date, meal, servings: parts })
+              // Repas dans les 10 jours affichés par défaut : la Semaine s'ouvre sur aujourd'hui, sinon sur le jour planifié.
+              const shown = date < addDays(localDate(new Date()), WINDOW_DAYS)
+              setPlanned({ date, meal, servings: parts, link: shown ? '/semaine' : `/semaine?du=${date}` })
             }}
           />
         )}
