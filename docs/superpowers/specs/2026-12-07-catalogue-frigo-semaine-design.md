@@ -140,6 +140,7 @@ Dans chaque bloc :
 
 - Onglet **Semaine** (`#/semaine`) : **lundi à dimanche** de la semaine en cours, avec flèches « semaine précédente » et « semaine suivante ». Aujourd'hui est mis en avant.
 - Chaque jour a deux créneaux, **Midi** et **Soir**. Un créneau peut contenir zéro, une ou plusieurs recettes.
+- Beaucoup de créneaux resteront vides : c'est normal. Un créneau vide tient sur une ligne fine avec son seul « + », pour que la semaine reste lisible.
 
 ```
 ┌─────────────────────────────────────────────┐
@@ -181,7 +182,7 @@ Dans chaque bloc :
 
 - Un créneau planifié : `{ id, date: 'AAAA-MM-JJ', meal: 'midi' | 'soir', recipeId, servings, updatedAt, deletedAt? }`.
 - Un retrait est une suppression logique, comme pour Courses, pour que la synchro le propage.
-- Les créneaux datés de plus de 8 semaines sont effacés définitivement. Ce filtre s'applique pendant la fusion, des deux côtés, pour qu'un créneau effacé ne revienne pas de OneDrive.
+- Les créneaux datés de plus de 3 semaines sont effacés définitivement. Ce filtre s'applique pendant la fusion, des deux côtés, pour qu'un créneau effacé ne revienne pas de OneDrive.
 - Une recette supprimée disparaît des créneaux à l'affichage.
 
 ## 8. Synchronisation
@@ -224,7 +225,7 @@ Ensuite, hors de ce cahier des charges : remplissage du catalogue de départ.
 - Classement Frigo : nombre d'aliments utilisés, puis temps total.
 - Semaine du lundi au dimanche, avec flèches ; « Planifier » depuis la fiche limité à cette semaine et la suivante.
 - Envoi aux courses : parts additionnées dans la semaine, puis elles remplacent celles déjà dans Courses pour ces recettes.
-- Créneaux de plus de 8 semaines effacés.
+- Créneaux de plus de 3 semaines effacés (choix validé par l'utilisateur).
 - Lien « Remettre dans le catalogue » sur les recettes validées.
 - Badge « Catalogue » sur la fiche ; plus de badge pour Mes recettes.
 
