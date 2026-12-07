@@ -72,7 +72,7 @@ def run(page: Page) -> None:
     expect(page.get_by_role("heading", name="Mes recettes")).to_be_visible()
 
     # Création
-    page.get_by_role("link", name="Créer ma première recette").click()
+    page.get_by_role("main").get_by_role("link", name="Ajouter une recette").click()
     page.get_by_label("Nom", exact=True).fill(NAME)
     add_ingredient(page, "oeuf", re.compile(r"^(Œ|Oe)uf", re.I))  # Ciqual écrit « Oeuf »
     add_ingredient(page, "beurre", re.compile(r"^Beurre", re.I))
@@ -111,8 +111,16 @@ def run(page: Page) -> None:
     page.get_by_role("link", name="Mode cuisine").click()
     expect(page.get_by_text("Étape 1 sur 1")).to_be_visible()
     expect(page.get_by_test_id("clock")).to_have_text("01:00")
-    page.get_by_role("link", name="Terminer").click()
+    page.get_by_role("button", name="Terminer").click()
     expect(page.get_by_role("heading", level=1, name=NAME)).to_be_visible()
+    expect(page.get_by_test_id("servings")).to_have_text("2")
+
+    # Retour : la recette créée depuis Mes recettes y apparaît ; le Catalogue reste vide.
+    page.get_by_role("button", name="Retour").click()
+    expect(page.get_by_role("heading", name="Mes recettes")).to_be_visible()
+    expect(page.get_by_text(NAME)).to_be_visible()
+    page.get_by_role("link", name="Catalogue").click()
+    expect(page.get_by_text("Le catalogue est vide.", exact=False)).to_be_visible()
 
     page.goto(BASE + "#/courses")
     expect(page.get_by_role("link", name=NAME)).to_be_visible()
@@ -137,7 +145,7 @@ def run(page: Page) -> None:
     page.get_by_role("link", name="Modifier la recette").click()
     page.get_by_role("button", name="Supprimer la recette").click()
     page.get_by_role("button", name="Oui, supprimer").click()
-    expect(page.get_by_text("Aucune recette. Ajoute ta première recette.")).to_be_visible()
+    expect(page.get_by_text("Aucune recette validée. Teste une recette du Catalogue ou ajoute la tienne.")).to_be_visible()
 
     # Hors ligne, les polices Google ne se chargent pas : erreurs réseau attendues, pas d'erreur de l'app.
     app_errors = [e for e in errors if "ERR_INTERNET_DISCONNECTED" not in e and "Failed to load resource" not in e]
