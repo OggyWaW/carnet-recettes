@@ -10,6 +10,7 @@ import { RecipeEdit } from './pages/RecipeEdit'
 import { RecipeList } from './pages/RecipeList'
 import { Settings } from './pages/Settings'
 import { Shopping } from './pages/Shopping'
+import { Week } from './pages/Week'
 import { useAppUpdate } from './hooks/useAppUpdate'
 import { startSync } from './sync/controller'
 
@@ -30,7 +31,7 @@ export default function App() {
         <Route path="/" element={<RecipeList key="mes-recettes" status="approuvee" />} />
         <Route path="/catalogue" element={<RecipeList key="catalogue" status="a-tester" />} />
         <Route path="/frigo" element={<Fridge />} />
-        <Route path="/semaine" element={<Placeholder title="Semaine : bientôt disponible" />} />
+        <Route path="/semaine" element={<Week />} />
         <Route path="/nouvelle" element={<RecipeEdit />} />
         <Route path="/recette/:id" element={<RecipeDetail />} />
         <Route path="/recette/:id/modifier" element={<RecipeEdit />} />

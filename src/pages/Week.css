@@ -1,0 +1,161 @@
+.week {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.week__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.week__title {
+  flex: 1;
+  text-align: center;
+  font-size: 26px;
+}
+
+.week__arrow {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 3px 0 var(--color-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.week__days {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.week__day {
+  padding: 10px 14px 6px;
+  border-radius: var(--radius-l);
+  background: var(--color-surface);
+}
+
+/* Aujourd'hui ressort : liseré plein et ombre de la direction Pistache. */
+.week__day--today {
+  box-shadow: var(--shadow-solid);
+  outline: 2px solid var(--color-ink);
+}
+
+.week__day--past {
+  opacity: 0.6;
+}
+
+.week__day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.week__day h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--color-ink);
+}
+
+.week__today {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.week__meal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.week__meal:first-of-type .week__meal-row {
+  border-top: 0;
+}
+
+.week__meal-label {
+  flex: none;
+  width: 40px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.week__slots {
+  flex: 1;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.week__slots li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 6px;
+}
+
+.week__slots a {
+  color: var(--color-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.week__catalogue {
+  font-size: 13px;
+  color: var(--color-primary);
+}
+
+.week__remove,
+.week__add {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.week__remove {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+}
+
+.week__add {
+  border: 2px solid var(--color-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.week__add[aria-expanded='true'] {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.week__send {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.week__sent {
+  margin: 0;
+}
