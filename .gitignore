@@ -23,3 +23,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Capture d'écran du test de bout en bout en cas d'échec
+e2e/failure.png
+dev-dist

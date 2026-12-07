@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "ciqual": "node scripts/build-ciqual.mjs"
+    "ciqual": "node scripts/build-ciqual.mjs",
+    "e2e": "npm run build && python e2e/smoke.py",
+    "icons": "python scripts/build-icons.py"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.31.0",
