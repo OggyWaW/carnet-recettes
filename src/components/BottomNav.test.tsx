@@ -1,0 +1,36 @@
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { BottomNav } from './BottomNav'
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <BottomNav />
+    </MemoryRouter>,
+  )
+}
+
+describe('BottomNav', () => {
+  it('shows four tabs around the add button', () => {
+    renderAt('/')
+    const links = screen.getAllByRole('link')
+    expect(links.map((l) => l.getAttribute('aria-label') ?? l.textContent)).toEqual([
+      'Mes recettes',
+      'Catalogue',
+      'Ajouter une recette',
+      'Semaine',
+      'Courses',
+    ])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/catalogue', '/nouvelle?dans=approuvee', '/semaine', '/courses'])
+  })
+
+  it.each(['/catalogue', '/semaine', '/courses', '/reglages'])('adds to the catalogue from %s', (path) => {
+    renderAt(path)
+    expect(screen.getByRole('link', { name: 'Ajouter une recette' })).toHaveAttribute('href', '/nouvelle?dans=a-tester')
+  })
+
+  it('stays hidden on full-screen pages', () => {
+    renderAt('/recette/curry')
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+})

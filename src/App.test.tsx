@@ -4,7 +4,9 @@ import App from './App'
 describe('App', () => {
   it('renders bottom nav', () => {
     render(<App />)
-    expect(screen.getByRole('link', { name: 'Recettes' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mes recettes' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Catalogue' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Semaine' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Courses' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ajouter une recette' })).toBeInTheDocument()
   })

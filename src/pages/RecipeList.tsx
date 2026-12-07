@@ -10,29 +10,32 @@ import type { Status } from '../domain/types'
 import { useFoods } from '../hooks/useFoods'
 import './RecipeList.css'
 
-const STATUSES: Status[] = ['approuvee', 'a-tester']
+const EMPTY_TEXT: Record<Status, string> = {
+  'approuvee': 'Aucune recette validée. Teste une recette du Catalogue ou ajoute la tienne.',
+  'a-tester': 'Le catalogue est vide. Ajoute une recette à tester avec le + .',
+}
 
-export function RecipeList() {
-  const recipes = useRecipes()
+/** Liste d'un espace : Mes recettes (approuvee) ou Catalogue (a-tester). */
+export function RecipeList({ status }: { status: Status }) {
+  const all = useRecipes()
   const foods = useFoods()
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | null>(null)
-  const [status, setStatus] = useState<Status | null>(null)
 
-  if (recipes === undefined) return <main className="page" aria-busy="true" />
+  if (all === undefined) return <main className="page" aria-busy="true" />
 
-  const visible = filterRecipes(recipes, query, tag, status)
+  const recipes = all.filter((r) => r.status === status)
+  const visible = filterRecipes(recipes, query, tag, null)
   const tags = allTags(recipes)
   const clearFilters = () => {
     setQuery('')
     setTag(null)
-    setStatus(null)
   }
 
   return (
     <main className="page recipe-list">
       <header className="recipe-list__head">
-        <h1 className="page-title">Mes recettes</h1>
+        <h1 className="page-title">{STATUS_LABELS[status]}</h1>
         <div className="recipe-list__head-side">
           {recipes.length > 0 && <span className="recipe-list__count">{recipes.length} recette{recipes.length > 1 ? 's' : ''}</span>}
           <Link to="/reglages" className="recipe-list__settings" aria-label="Réglages">
@@ -46,9 +49,9 @@ export function RecipeList() {
 
       {recipes.length === 0 ? (
         <div className="recipe-list__empty">
-          <p>Aucune recette. Ajoute ta première recette.</p>
-          <Link to="/nouvelle" className="button-primary">
-            Créer ma première recette
+          <p>{EMPTY_TEXT[status]}</p>
+          <Link to={`/nouvelle?dans=${status}`} className="button-primary">
+            Ajouter une recette
           </Link>
         </div>
       ) : (
@@ -68,10 +71,6 @@ export function RecipeList() {
           </label>
 
           <div className="recipe-list__chips" role="group" aria-label="Filtres">
-            {STATUSES.map((s) => (
-              <FilterChip key={s} label={STATUS_LABELS[s]} pressed={status === s} onToggle={() => setStatus(status === s ? null : s)} />
-            ))}
-            {tags.length > 0 && <span className="recipe-list__chips-sep" aria-hidden="true" />}
             {tags.map((t) => (
               <FilterChip key={t} label={t} pressed={tag === t} onToggle={() => setTag(tag === t ? null : t)} />
             ))}

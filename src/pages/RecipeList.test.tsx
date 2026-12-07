@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { CURRY } from '../domain/__fixtures__/curry'
@@ -6,17 +6,20 @@ import { FOOD_MAP, FOODS } from '../domain/__fixtures__/foods'
 import { computeNutrition } from '../domain/nutrition'
 import { db } from '../data/db'
 import { resetFoodsCache } from '../data/foods'
+import type { Recipe, Status } from '../domain/types'
 import { RecipeList } from './RecipeList'
 
 const rows = FOODS.map((f) => [f.code, f.name, f.group, f.kcal, f.protein, f.carbs, f.fat])
 
-function renderList() {
+function renderList(status: Status = 'approuvee') {
   return render(
     <MemoryRouter>
-      <RecipeList />
+      <RecipeList status={status} />
     </MemoryRouter>,
   )
 }
+
+const COOKIES: Recipe = { ...CURRY, id: 'cookies', name: 'Cookies', status: 'a-tester', tags: ['Goûter'], ingredients: [] }
 
 describe('RecipeList', () => {
   beforeEach(async () => {
@@ -27,10 +30,43 @@ describe('RecipeList', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it('shows an empty state inviting to add a recipe', async () => {
-    renderList()
-    expect(await screen.findByText('Aucune recette. Ajoute ta première recette.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Créer ma première recette' })).toHaveAttribute('href', '/nouvelle')
+  it('shows the empty state of Mes recettes', async () => {
+    await db.recipes.put(COOKIES)
+    renderList('approuvee')
+    expect(await screen.findByText('Aucune recette validée. Teste une recette du Catalogue ou ajoute la tienne.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ajouter une recette' })).toHaveAttribute('href', '/nouvelle?dans=approuvee')
+  })
+
+  it('shows the empty state of the Catalogue', async () => {
+    await db.recipes.put(CURRY)
+    renderList('a-tester')
+    expect(await screen.findByText('Le catalogue est vide. Ajoute une recette à tester avec le + .')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ajouter une recette' })).toHaveAttribute('href', '/nouvelle?dans=a-tester')
+  })
+
+  it('shows only the recipes of its space', async () => {
+    await db.recipes.bulkPut([CURRY, COOKIES])
+    const { unmount } = renderList('approuvee')
+    expect(await screen.findByRole('heading', { name: 'Mes recettes' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Curry/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Cookies/ })).not.toBeInTheDocument()
+    expect(screen.getByText('1 recette')).toBeInTheDocument()
+    unmount()
+
+    renderList('a-tester')
+    expect(await screen.findByRole('heading', { name: 'Catalogue' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Cookies/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Curry/ })).not.toBeInTheDocument()
+  })
+
+  it('has no status chips and offers only the tags of its space', async () => {
+    await db.recipes.bulkPut([CURRY, COOKIES])
+    renderList('approuvee')
+    await screen.findByRole('link', { name: /Curry/ })
+    const chips = screen.getByRole('group', { name: 'Filtres' })
+    for (const name of ['Mes recettes', 'Catalogue', 'Approuvée', 'À tester', 'Goûter']) {
+      expect(within(chips).queryByRole('button', { name })).not.toBeInTheDocument()
+    }
   })
 
   it('shows recipe cards with total time and kcal per serving, without status', async () => {
@@ -45,10 +81,7 @@ describe('RecipeList', () => {
   })
 
   it('searches through ingredients and filters by tag', async () => {
-    await db.recipes.bulkPut([
-      CURRY,
-      { ...CURRY, id: 'cookies', name: 'Cookies', tags: ['Dessert'], ingredients: [] },
-    ])
+    await db.recipes.bulkPut([CURRY, { ...COOKIES, status: 'approuvee', tags: ['Dessert'] }])
     const user = userEvent.setup()
     renderList()
     await screen.findByRole('link', { name: /Cookies/ })

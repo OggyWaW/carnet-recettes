@@ -25,7 +25,10 @@ export default function App() {
       <AppUpdate />
       <SyncBanner />
       <Routes>
-        <Route path="/" element={<RecipeList />} />
+        {/* key : changer d'onglet repart d'une recherche vide. */}
+        <Route path="/" element={<RecipeList key="mes-recettes" status="approuvee" />} />
+        <Route path="/catalogue" element={<RecipeList key="catalogue" status="a-tester" />} />
+        <Route path="/semaine" element={<Placeholder title="Semaine : bientôt disponible" />} />
         <Route path="/nouvelle" element={<RecipeEdit />} />
         <Route path="/recette/:id" element={<RecipeDetail />} />
         <Route path="/recette/:id/modifier" element={<RecipeEdit />} />
