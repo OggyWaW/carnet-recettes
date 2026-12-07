@@ -1,5 +1,6 @@
 import type { ShoppingState } from '../domain/shopping'
 import type { Recipe } from '../domain/types'
+import { pruneSlots, type WeekState } from '../domain/week'
 
 /**
  * Fusion « le plus récent gagne », élément par élément.
@@ -18,6 +19,11 @@ function mergeBy<T extends { updatedAt: string }>(local: T[], remote: T[], key: 
 
 export function mergeRecipes(local: Recipe[], remote: Recipe[]): Recipe[] {
   return mergeBy(local, remote, (r) => r.id)
+}
+
+/** Les créneaux trop anciens sont retirés des deux côtés avant la fusion : ils ne reviennent pas de OneDrive. */
+export function mergeWeek(local: WeekState, remote: WeekState, today: string): WeekState {
+  return { slots: mergeBy(pruneSlots(local.slots, today), pruneSlots(remote.slots, today), (s) => s.id) }
 }
 
 export function mergeShopping(local: ShoppingState, remote: ShoppingState): ShoppingState {

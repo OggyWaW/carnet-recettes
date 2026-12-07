@@ -1,8 +1,10 @@
 import { CURRY } from '../domain/__fixtures__/curry'
 import { db } from '../data/db'
 import { getShopping } from '../data/shopping'
+import { getWeek } from '../data/week'
+import type { PlannedSlot } from '../domain/week'
 import { AuthRequiredError } from './graph'
-import { syncNow, type RemoteData } from './sync'
+import { syncNow, type RemoteData, type RemoteWeek } from './sync'
 
 const ROOT = 'https://graph.microsoft.com/v1.0/me/drive/special/approot'
 const DOWNLOAD = 'https://download.example/'
@@ -130,6 +132,46 @@ describe('syncNow', () => {
 
     graph.failNextPuts(412, 412)
     expect(await syncNow(token, NOW)).toBe('conflict-retry')
+  })
+
+  describe('semaine.json', () => {
+    const slot = (id: string, date: string, h: number): PlannedSlot => ({
+      id, date, meal: 'soir', recipeId: 'curry', servings: 4, updatedAt: at(h),
+    })
+    const remoteWeek = (): RemoteWeek => JSON.parse(graph.files.get('semaine.json')!.body as string)
+    const setRemoteWeek = (data: RemoteWeek) =>
+      graph.files.set('semaine.json', { body: JSON.stringify(data), eTag: '"w1"', modified: RECENT })
+
+    it('creates the file without overwriting, apart from carnet.json', async () => {
+      await db.meta.put({ key: 'semaine', value: { slots: [slot('a', '2026-12-08', 9)] } })
+      expect(await syncNow(token, NOW)).toBe('ok')
+      const put = graph.calls.find((c) => c.method === 'PUT' && c.url.includes('semaine.json'))!
+      expect(put.headers['If-None-Match']).toBe('*')
+      expect(remoteWeek()).toEqual({ version: 1, slots: [slot('a', '2026-12-08', 9)] })
+      expect(Object.keys(graph.remote()).sort()).toEqual(['recipes', 'shopping', 'version'])
+    })
+
+    it('merges both ways and forgets slots older than 21 days', async () => {
+      await db.meta.put({ key: 'semaine', value: { slots: [slot('local', '2026-12-08', 9)] } })
+      setRemoteWeek({ version: 1, slots: [slot('distant', '2026-12-09', 9), slot('vieux', '2026-11-10', 9)] })
+      expect(await syncNow(token, NOW)).toBe('ok')
+      expect((await getWeek()).slots.map((s) => s.id).sort()).toEqual(['distant', 'local'])
+      expect(remoteWeek().slots.map((s) => s.id).sort()).toEqual(['distant', 'local'])
+      const put = graph.calls.find((c) => c.method === 'PUT' && c.url.includes('semaine.json'))!
+      expect(put.headers['If-Match']).toBe('"w1"')
+    })
+
+    it('reads an unreadable file as empty', async () => {
+      graph.files.set('semaine.json', { body: '{"version":1}', eTag: '"w1"', modified: RECENT })
+      expect(await syncNow(token, NOW)).toBe('ok')
+      expect(remoteWeek()).toEqual({ version: 1, slots: [] })
+    })
+
+    it('retries once when semaine.json changed meanwhile', async () => {
+      graph.failNextPuts(0, 412)
+      expect(await syncNow(token, NOW)).toBe('ok')
+      expect(graph.calls.filter((c) => c.method === 'PUT' && c.url.includes('semaine.json'))).toHaveLength(2)
+    })
   })
 
   it('uploads new photos, downloads missing ones', async () => {

@@ -27,17 +27,22 @@ async function update(change: (s: ShoppingState) => ShoppingState): Promise<void
   notifyLocalChange()
 }
 
-/** Ajoute la recette (ou change ses parts) et décoche ses articles : ils sont à racheter. */
-export function addToShopping(recipe: Recipe, servings: number): Promise<void> {
+/** Ajoute les recettes (ou change leurs parts) et décoche leurs articles : ils sont à racheter. */
+export function addManyToShopping(items: { recipe: Recipe; servings: number }[]): Promise<void> {
   return update((s) => {
-    let next = setEntry(s, recipe.id, servings)
-    for (const line of recipe.ingredients) {
-      const key = itemKey(line)
-      if (next.checked.some((c) => c.key === key && c.done)) next = setChecked(next, key, false)
+    let next = s
+    for (const { recipe, servings } of items) {
+      next = setEntry(next, recipe.id, servings)
+      for (const line of recipe.ingredients) {
+        const key = itemKey(line)
+        if (next.checked.some((c) => c.key === key && c.done)) next = setChecked(next, key, false)
+      }
     }
     return next
   })
 }
+
+export const addToShopping = (recipe: Recipe, servings: number) => addManyToShopping([{ recipe, servings }])
 
 export const removeFromShopping = (recipeId: string) => update((s) => removeEntry(s, recipeId))
 export const toggleShoppingItem = (key: string, done: boolean) => update((s) => setChecked(s, key, done))

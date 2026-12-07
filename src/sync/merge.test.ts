@@ -1,6 +1,7 @@
 import { CURRY } from '../domain/__fixtures__/curry'
 import type { ShoppingState } from '../domain/shopping'
-import { mergeRecipes, mergeShopping } from './merge'
+import type { PlannedSlot } from '../domain/week'
+import { mergeRecipes, mergeShopping, mergeWeek } from './merge'
 
 const at = (h: number) => `2026-12-07T${String(h).padStart(2, '0')}:00:00.000Z`
 const curry = (h: number, extra: object = {}) => ({ ...CURRY, updatedAt: at(h), ...extra })
@@ -53,5 +54,24 @@ describe('mergeShopping', () => {
     }
     expect(mergeShopping(local, remote).entries).toEqual(local.entries)
     expect(mergeShopping({ ...remote, entries: [{ ...remote.entries[0], updatedAt: at(13), deletedAt: at(13) }] }, local).entries[0].deletedAt).toBe(at(13))
+  })
+})
+
+describe('mergeWeek', () => {
+  const slot = (id: string, date: string, h: number, extra: Partial<PlannedSlot> = {}): PlannedSlot => ({
+    id, date, meal: 'soir', recipeId: 'curry', servings: 4, updatedAt: at(h), ...extra,
+  })
+
+  it('keeps the most recent version of each slot, from both sides', () => {
+    const local = { slots: [slot('a', '2026-12-08', 10, { servings: 2 }), slot('b', '2026-12-09', 9)] }
+    const remote = { slots: [slot('a', '2026-12-08', 9, { servings: 6 }), slot('c', '2026-12-10', 9)] }
+    const merged = mergeWeek(local, remote, '2026-12-07')
+    expect(merged.slots.map((s) => s.id).sort()).toEqual(['a', 'b', 'c'])
+    expect(merged.slots.find((s) => s.id === 'a')?.servings).toBe(2)
+  })
+
+  it('drops slots older than 21 days on both sides', () => {
+    const merged = mergeWeek({ slots: [slot('old-local', '2026-11-15', 9)] }, { slots: [slot('old', '2026-11-15', 9), slot('ok', '2026-11-16', 9)] }, '2026-12-07')
+    expect(merged.slots.map((s) => s.id)).toEqual(['ok'])
   })
 })

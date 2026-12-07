@@ -1,9 +1,11 @@
 import { db } from '../data/db'
 import { getShopping } from '../data/shopping'
-import { EMPTY_SHOPPING, type ShoppingState } from '../domain/shopping'
+import { getWeek, WEEK_KEY } from '../data/week'
+import type { ShoppingState } from '../domain/shopping'
 import type { Recipe } from '../domain/types'
+import { localDate, type PlannedSlot } from '../domain/week'
 import { AuthRequiredError, createGraph, OfflineError, type Graph, type TokenProvider } from './graph'
-import { mergeRecipes, mergeShopping } from './merge'
+import { mergeRecipes, mergeShopping, mergeWeek } from './merge'
 
 export type SyncResult = 'ok' | 'offline' | 'auth-required' | 'conflict-retry'
 
@@ -14,7 +16,14 @@ export interface RemoteData {
   shopping: ShoppingState
 }
 
+/** Contenu de semaine.json, dans le même dossier. */
+export interface RemoteWeek {
+  version: 1
+  slots: PlannedSlot[]
+}
+
 const FILE = 'carnet.json'
+const WEEK_FILE = 'semaine.json'
 const SHOPPING_KEY = 'shopping'
 
 /**
@@ -32,9 +41,9 @@ const photoPath = (id: string) => `photos/${id}.jpg`
 export async function syncNow(getToken: TokenProvider, now = Date.now()): Promise<SyncResult> {
   const graph = createGraph(getToken)
   try {
-    let merged: RemoteData | null = null
-    for (let attempt = 0; attempt < 2 && !merged; attempt++) merged = await syncFile(graph)
+    const merged = await withRetry(() => syncFile(graph))
     if (!merged) return 'conflict-retry'
+    if (!(await withRetry(() => syncWeekFile(graph, localDate(new Date(now)))))) return 'conflict-retry'
     await syncPhotos(graph, merged.recipes, now)
     await db.meta.put({ key: 'lastSync', value: new Date(now).toISOString() })
     return 'ok'
@@ -45,21 +54,19 @@ export async function syncNow(getToken: TokenProvider, now = Date.now()): Promis
   }
 }
 
-/** Un aller-retour sur carnet.json ; null si le fichier a changé entre lecture et écriture. */
-async function syncFile(graph: Graph): Promise<RemoteData | null> {
-  const item = await graph.getItem(FILE)
-  const remote: RemoteData = item
-    ? normalizeRemote(await (await graph.download(item)).json())
-    : { version: 1, recipes: [], shopping: EMPTY_SHOPPING }
+/** Un essai, plus une nouvelle tentative si le fichier a changé entre lecture et écriture. */
+async function withRetry<T>(run: () => Promise<T | null>): Promise<T | null> {
+  return (await run()) ?? (await run())
+}
 
-  // Relecture locale dans la transaction : une modification faite pendant le téléchargement n'est pas perdue.
-  const merged = await db.transaction('rw', db.recipes, db.meta, async () => {
-    const recipes = mergeRecipes(await db.recipes.toArray(), remote.recipes)
-    const shopping = mergeShopping(await getShopping(), remote.shopping)
-    await db.recipes.bulkPut(recipes)
-    await db.meta.put({ key: SHOPPING_KEY, value: shopping })
-    return { version: 1 as const, recipes, shopping }
-  })
+/**
+ * Un aller-retour sur un fichier JSON : lecture (null si absent), fusion locale, écriture conditionnée par l'eTag.
+ * Renvoie null si le fichier a changé entre lecture et écriture.
+ */
+async function roundTrip<T>(graph: Graph, file: string, mergeLocal: (remote: unknown) => Promise<T>): Promise<T | null> {
+  const item = await graph.getItem(file)
+  const remote: unknown = item ? await (await graph.download(item)).json() : null
+  const merged = await mergeLocal(remote)
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   let query = ''
@@ -69,10 +76,38 @@ async function syncFile(graph: Graph): Promise<RemoteData | null> {
     headers['If-None-Match'] = '*'
     query = '?@microsoft.graph.conflictBehavior=fail'
   }
-  const res = await graph.put(FILE, JSON.stringify(merged), headers, query)
+  const res = await graph.put(file, JSON.stringify(merged), headers, query)
   if (res.status === 412 || res.status === 409) return null
-  if (!res.ok) throw new Error(`OneDrive : écriture de ${FILE} a échoué (${res.status})`)
+  if (!res.ok) throw new Error(`OneDrive : écriture de ${file} a échoué (${res.status})`)
   return merged
+}
+
+/** carnet.json : recettes et courses. */
+function syncFile(graph: Graph): Promise<RemoteData | null> {
+  return roundTrip(graph, FILE, async (data) => {
+    const remote = normalizeRemote((data ?? {}) as Partial<RemoteData>)
+    // Relecture locale dans la transaction : une modification faite pendant le téléchargement n'est pas perdue.
+    return db.transaction('rw', db.recipes, db.meta, async () => {
+      const recipes = mergeRecipes(await db.recipes.toArray(), remote.recipes)
+      const shopping = mergeShopping(await getShopping(), remote.shopping)
+      await db.recipes.bulkPut(recipes)
+      await db.meta.put({ key: SHOPPING_KEY, value: shopping })
+      return { version: 1 as const, recipes, shopping }
+    })
+  })
+}
+
+/** semaine.json : fichier à part, qu'un appareil resté sur l'ancienne version ne réécrit jamais. */
+function syncWeekFile(graph: Graph, today: string): Promise<RemoteWeek | null> {
+  return roundTrip(graph, WEEK_FILE, async (data) => {
+    const slots = (data as Partial<RemoteWeek> | null)?.slots
+    const remote = { slots: Array.isArray(slots) ? slots : [] }
+    return db.transaction('rw', db.meta, async () => {
+      const merged = mergeWeek(await getWeek(), remote, today)
+      await db.meta.put({ key: WEEK_KEY, value: merged })
+      return { version: 1 as const, slots: merged.slots }
+    })
+  })
 }
 
 function normalizeRemote(data: Partial<RemoteData>): RemoteData {
