@@ -4,8 +4,8 @@ Usage : npm run build ; python e2e/smoke.py
 Prérequis : pip install playwright ; python -m playwright install chromium
 
 Parcours : créer une recette (2 ingrédients Ciqual, une étape minutée, une photo de 4000×3000),
-vérifier les kcal, passer à 2 parts, ajouter aux courses, mode cuisine, recharger hors ligne,
-puis supprimer la recette.
+vérifier les kcal, passer à 2 parts, ajouter aux courses, mode cuisine, Frigo, Semaine,
+recharger hors ligne, puis supprimer la recette.
 """
 
 import base64
@@ -129,6 +129,23 @@ def run(page: Page) -> None:
     expect(page.get_by_role("region", name="Dans mes recettes").get_by_text(NAME)).to_be_visible()
     page.get_by_role("button", name="Retour").click()
     expect(page.get_by_role("heading", name="Catalogue")).to_be_visible()
+
+    # Semaine : la recette planifiée ce soir part aux courses ; « Planifier » s'ouvre depuis sa fiche.
+    page.get_by_role("link", name="Semaine").click()
+    today = page.locator('[aria-current="date"]')
+    today.get_by_role("button", name=re.compile(r"^Ajouter une recette à .* soir$")).click()
+    picker = page.get_by_role("dialog")
+    picker.get_by_role("button", name=NAME).click()
+    picker.get_by_role("button", name="Ajouter").click()
+    planned = today.get_by_role("link", name=re.compile(f"^{NAME} · "))
+    expect(planned).to_be_visible()
+    page.get_by_role("button", name="Envoyer la semaine aux courses").click()
+    expect(page.get_by_text("1 recette envoyée aux courses.")).to_be_visible()
+    planned.click()
+    page.get_by_role("button", name="Planifier").click()
+    expect(page.get_by_role("dialog", name=f"Planifier {NAME}")).to_be_visible()
+    page.get_by_role("button", name="Annuler").click()
+    expect(page.get_by_role("dialog")).to_have_count(0)
 
     page.goto(BASE + "#/courses")
     expect(page.get_by_role("link", name=NAME)).to_be_visible()
