@@ -1,0 +1,230 @@
+.cooking {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 18px var(--gutter) calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--color-ink);
+  color: #ffffff;
+}
+
+/* Le fond sombre couvre toute la page, pas seulement la colonne. */
+body:has(.cooking) {
+  background: var(--color-ink);
+}
+
+.cooking--message {
+  justify-content: center;
+  align-items: flex-start;
+  font-size: 18px;
+}
+
+.cooking__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cooking__close {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  background: #2c3b33;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cooking__awake {
+  font-size: 13px;
+  color: #c9d3cc;
+}
+
+.cooking__dots {
+  display: flex;
+  gap: 6px;
+}
+
+.cooking__dots span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #3a4b42;
+}
+
+.cooking__dots span.is-done {
+  background: var(--color-protein);
+}
+
+.cooking__step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cooking__count {
+  font-size: 15px;
+  color: #c9d3cc;
+}
+
+.cooking__text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(26px, 7vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.cooking__timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--color-saffron);
+  color: var(--color-ink);
+}
+
+.cooking__timer.is-done {
+  background: var(--color-protein);
+}
+
+.cooking__timer-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cooking__clock {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 52px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cooking__timer-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cooking__timer-buttons button {
+  min-height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-ink);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.cooking__timer-buttons .cooking__reset {
+  min-height: var(--tap);
+  background: transparent;
+  color: var(--color-ink);
+  text-decoration: underline;
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.cooking__others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #c9d3cc;
+}
+
+.cooking__others button {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-saffron);
+  background: transparent;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.cooking__status {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--color-protein);
+  font-weight: 700;
+}
+
+.cooking__ingredients {
+  margin-top: auto;
+  font-size: 15px;
+  color: #c9d3cc;
+}
+
+.cooking__ingredients summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.cooking__ingredients ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cooking__ingredients li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #2c3b33;
+}
+
+.cooking__nav {
+  display: flex;
+  gap: 10px;
+}
+
+.cooking__primary,
+.cooking__secondary {
+  min-height: 64px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.cooking__primary {
+  flex: 1.4;
+  border: 0;
+  background: var(--color-protein);
+  color: var(--color-ink);
+}
+
+.cooking__secondary {
+  flex: 1;
+  border: 1.5px solid #4d5f55;
+  background: transparent;
+  color: #ffffff;
+}
+
+.cooking__secondary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cooking--message .cooking__primary,
+.cooking--message .cooking__secondary {
+  flex: none;
+  min-height: 52px;
+}

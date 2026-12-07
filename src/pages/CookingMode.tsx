@@ -1,0 +1,153 @@
+import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useRecipe } from '../data/recipes'
+import { playAlarm } from '../domain/alarm'
+import { formatClock } from '../domain/time'
+import type { Recipe } from '../domain/types'
+import { formatQuantity } from '../domain/units'
+import { useTimers } from '../hooks/useTimers'
+import { useWakeLock } from '../hooks/useWakeLock'
+import './CookingMode.css'
+
+export function CookingMode() {
+  const { id } = useParams()
+  const recipe = useRecipe(id)
+
+  if (recipe === undefined) return <main className="cooking" aria-busy="true" />
+  if (recipe === null || recipe.deletedAt) {
+    return (
+      <main className="cooking cooking--message">
+        <p>Cette recette n’existe plus.</p>
+        <Link to="/" className="cooking__secondary">
+          Retour aux recettes
+        </Link>
+      </main>
+    )
+  }
+  if (recipe.steps.length === 0) {
+    return (
+      <main className="cooking cooking--message">
+        <p>Cette recette n’a pas encore d’étapes.</p>
+        <Link to={`/recette/${recipe.id}/modifier`} className="cooking__primary">
+          Ajouter des étapes
+        </Link>
+        <Link to={`/recette/${recipe.id}`} className="cooking__secondary">
+          Retour à la recette
+        </Link>
+      </main>
+    )
+  }
+  return <CookingView key={recipe.id} recipe={recipe} />
+}
+
+function CookingView({ recipe }: { recipe: Recipe }) {
+  const wakeLock = useWakeLock()
+  const [index, setIndex] = useState(0)
+  const [message, setMessage] = useState('')
+  const durations = useMemo(() => recipe.steps.map((s) => s.timerSec), [recipe.steps])
+  const timers = useTimers(durations, (i) => {
+    playAlarm()
+    setMessage(`Minuteur de l’étape ${i + 1} terminé`)
+  })
+
+  const step = recipe.steps[index]
+  const total = recipe.steps.length
+  const isLast = index === total - 1
+  const timer = timers.get(index)
+  const others = timers.runningIndexes.filter((i) => i !== index)
+
+  return (
+    <main className="cooking">
+      <div className="cooking__top">
+        <Link to={`/recette/${recipe.id}`} className="cooking__close" aria-label="Quitter le mode cuisine">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </Link>
+        {wakeLock && <span className="cooking__awake">Écran maintenu allumé</span>}
+      </div>
+
+      <div className="cooking__dots" aria-hidden="true">
+        {recipe.steps.map((s, i) => (
+          <span key={s.id} className={i <= index ? 'is-done' : undefined} />
+        ))}
+      </div>
+
+      <section className="cooking__step" aria-live="polite">
+        <span className="cooking__count">
+          Étape {index + 1} sur {total}
+        </span>
+        <p className="cooking__text">{step.text}</p>
+      </section>
+
+      {step.timerSec ? (
+        <section className={`cooking__timer${timer.done ? ' is-done' : ''}`} aria-label="Minuteur">
+          <div>
+            <div className="cooking__timer-label">{timer.done ? 'Terminé' : 'Minuteur'}</div>
+            <div className="cooking__clock" data-testid="clock">
+              {formatClock(timer.remaining)}
+            </div>
+          </div>
+          <div className="cooking__timer-buttons">
+            {timer.running ? (
+              <button type="button" onClick={() => timers.pause(index)} aria-label="Mettre en pause le minuteur">
+                Pause
+              </button>
+            ) : (
+              <button type="button" onClick={() => timers.start(index)} aria-label={timer.done ? 'Relancer le minuteur' : 'Démarrer le minuteur'}>
+                {timer.done ? 'Relancer' : 'Démarrer'}
+              </button>
+            )}
+            {(timer.running || timer.remaining !== step.timerSec) && !timer.done && (
+              <button type="button" className="cooking__reset" onClick={() => timers.reset(index)}>
+                Réinitialiser
+              </button>
+            )}
+          </div>
+        </section>
+      ) : null}
+
+      {others.length > 0 && (
+        <div className="cooking__others">
+          <span>Autres minuteurs :</span>
+          {others.map((i) => (
+            <button key={i} type="button" onClick={() => setIndex(i)}>
+              Étape {i + 1} : {formatClock(timers.get(i).remaining)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p role="status" className="cooking__status">
+        {message}
+      </p>
+
+      <details className="cooking__ingredients">
+        <summary>Ingrédients ({recipe.servings} parts)</summary>
+        <ul>
+          {recipe.ingredients.map((i) => (
+            <li key={i.id}>
+              <span>{i.label}</span>
+              <span>{formatQuantity(i.quantity, i.unit)}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <nav className="cooking__nav" aria-label="Étapes">
+        <button type="button" className="cooking__secondary" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+          Précédente
+        </button>
+        {isLast ? (
+          <Link to={`/recette/${recipe.id}`} className="cooking__primary">
+            Terminer
+          </Link>
+        ) : (
+          <button type="button" className="cooking__primary" onClick={() => setIndex(index + 1)}>
+            Suivante
+          </button>
+        )}
+      </nav>
+    </main>
+  )
+}
