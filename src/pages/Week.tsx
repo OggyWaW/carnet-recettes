@@ -149,7 +149,7 @@ export function Week() {
     const main = items.find((i) => courseOf(i.recipe) === 'Plat') ?? items[0]
     return (
       <div className={`week__cell week__cell--${meal}`}>
-        <div className="week__card">
+        <div className="week__card" data-dishes={Math.min(items.length, 4)}>
           <MealBanner recipe={main.recipe} />
           <ul className="week__dishes">
             {items.map(({ slot, recipe }: { slot: PlannedSlot; recipe: Recipe }) => {

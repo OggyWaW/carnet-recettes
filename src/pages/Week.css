@@ -151,6 +151,7 @@
   flex: 1;
   display: flex;
   min-width: 0;
+  container-type: size;
 }
 
 /* Un repas = une carte cernée, avec l'ombre pleine du reste de l'appli. */
@@ -170,13 +171,32 @@
   background: #f6f8f1;
 }
 
+/* La photo ne s'affiche que si toute la liste des plats tient encore dessous : la liste passe avant. */
 .week__banner {
   flex: none;
-  display: block;
+  display: none;
   height: 58px;
   border-bottom: 2px solid var(--color-ink);
   background: var(--color-ink);
   container-type: size;
+}
+
+@container (min-height: 160px) {
+  .week__card[data-dishes='1'] .week__banner {
+    display: block;
+  }
+}
+
+@container (min-height: 215px) {
+  .week__card[data-dishes='2'] .week__banner {
+    display: block;
+  }
+}
+
+@container (min-height: 270px) {
+  .week__card[data-dishes='3'] .week__banner {
+    display: block;
+  }
 }
 
 .week__banner img {
