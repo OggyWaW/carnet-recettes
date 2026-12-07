@@ -10,20 +10,20 @@ from playwright.sync_api import sync_playwright
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "icons"
 
-# Dessin dans un carré 64×64 : cocotte claire, vapeur safran.
+# Dessin dans un carré 64×64 : cocotte pistache, vapeur bordeaux clair.
 GLYPH = (
-    '<path d="M14 30h36v6a14 14 0 0 1-14 14h-8a14 14 0 0 1-14-14z" fill="#F5F6F2"/>'
-    '<path d="M10 30h44" stroke="#F5F6F2" stroke-width="4" stroke-linecap="round"/>'
-    '<path d="M26 22c0-4 4-4 4-8M36 22c0-4 4-4 4-8" stroke="#F2B84B" stroke-width="3.5" '
+    '<path d="M14 30h36v6a14 14 0 0 1-14 14h-8a14 14 0 0 1-14-14z" fill="#E4E9D8"/>'
+    '<path d="M10 30h44" stroke="#E4E9D8" stroke-width="4" stroke-linecap="round"/>'
+    '<path d="M26 22c0-4 4-4 4-8M36 22c0-4 4-4 4-8" stroke="#C9536A" stroke-width="3.5" '
     'stroke-linecap="round" fill="none"/>'
 )
 
 # « any » : carré arrondi, coins transparents.
-ROUNDED = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2F6B4F"/>{GLYPH}</svg>'
+ROUNDED = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1D4733"/>{GLYPH}</svg>'
 
 # « maskable » : fond plein, dessin réduit dans la zone sûre (cercle de 80 % du côté).
 MASKABLE = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2F6B4F"/>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#1D4733"/>'
     f'<g transform="translate(32 33) scale(0.68) translate(-32 -32)">{GLYPH}</g></svg>'
 )
 

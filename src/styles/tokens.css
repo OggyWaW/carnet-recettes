@@ -1,30 +1,34 @@
-/* Tokens issus de la maquette validée (docs/spec.md). */
+/* Tokens de la DA « Pistache » (docs/superpowers/specs/2026-12-07-da-pistache-design.md). */
 :root {
-  --color-bg: #f5f6f2;
+  --color-bg: #e4e9d8;
   --color-surface: #ffffff;
-  --color-ink: #1e2a24;
-  --color-primary: #2f6b4f;
-  --color-muted: #5d6b63;
-  --color-border: #dde2dc;
-  --color-border-soft: #e6eae4;
+  --color-ink: #1d4733;
+  --color-primary: #8a1f35;
+  /* #66756B de la maquette ne passe pas AA sur le pistache : version plus foncée. */
+  --color-muted: #55635a;
+  --color-border: #1d4733;
+  --color-border-soft: #cfd7c3;
   --color-saffron: #f2b84b;
 
   --color-protein: #7cc29b;
   --color-carbs: #f2b84b;
   --color-fat: #8fb4e3;
 
-  --color-approved-bg: #dcebe2;
-  --color-approved-ink: #1f4d37;
-  --color-totest-bg: #fbe9c2;
-  --color-totest-ink: #6b4a00;
-  --color-danger: #9c3328;
+  --color-approved-bg: #ffffff;
+  --color-approved-ink: #1d4733;
+  --color-totest-bg: #8a1f35;
+  --color-totest-ink: #ffffff;
+  /* Rouge d'erreur distinct du bordeaux des actions. */
+  --color-danger: #b3261e;
 
-  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-display: 'Gabarito', system-ui, sans-serif;
+  --font-body: 'Gabarito', system-ui, sans-serif;
 
   --radius-s: 10px;
   --radius-m: 14px;
   --radius-l: 18px;
+  --radius-card: 26px;
+  --shadow-solid: 0 4px 0 #1d4733;
   --tap: 44px;
   --nav-height: 78px;
   --gutter: 20px;
