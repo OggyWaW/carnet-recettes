@@ -138,6 +138,35 @@
   }
 }
 
+/* Catalogue : groupes par catégorie, chacun dans une carte blanche, lignes séparées par un filet. */
+.recipe-list__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recipe-list__group h2 {
+  margin: 4px 0 0;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+.recipe-list__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-l);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-solid);
+  overflow: hidden;
+}
+
+.recipe-list__rows li + li {
+  border-top: 1px solid var(--color-border-soft);
+}
+
 .recipe-list__empty {
   display: flex;
   flex-direction: column;

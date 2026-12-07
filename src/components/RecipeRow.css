@@ -1,0 +1,80 @@
+.recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 10px 8px 8px;
+  color: var(--color-ink);
+}
+
+.recipe-row__thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: var(--color-ink);
+}
+
+.recipe-row__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* La tuile garde sa grille, qui centre l'initiale. */
+.recipe-row__thumb > .recipe-tile {
+  width: 100%;
+  height: 100%;
+}
+
+/* Dans une vignette, l'initiale est centrée : pas de nom à loger dessous. */
+.recipe-row__thumb .recipe-tile span {
+  font-size: 26px;
+  font-size: 60cqh;
+  transform: none;
+}
+
+.recipe-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recipe-row__name {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.recipe-row__meta {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+/* Le style ouvre la ligne d'infos : le nom garde toute la largeur. */
+.recipe-row__style {
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.recipe-row__style--healthy {
+  background: #dcefe3;
+  color: var(--color-ink);
+}
+
+.recipe-row__style--cheat {
+  background: var(--color-primary);
+  color: var(--color-totest-ink);
+}

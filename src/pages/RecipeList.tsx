@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FilterChip } from '../components/FilterChip'
 import { RecipeCard } from '../components/RecipeCard'
+import { RecipeRow } from '../components/RecipeRow'
+import { CATEGORIES, categoryOf, groupByCategory, STYLES } from '../domain/catalogue'
 import { STATUS_LABELS } from '../domain/labels'
 import { useRecipes } from '../data/recipes'
 import { allTags, filterRecipes } from '../domain/filter'
@@ -21,15 +23,19 @@ export function RecipeList({ status }: { status: Status }) {
   const foods = useFoods()
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | null>(null)
+  const [category, setCategory] = useState<string | null>(null)
 
   if (all === undefined) return <main className="page" aria-busy="true" />
 
+  const isCatalogue = status === 'a-tester'
   const recipes = all.filter((r) => r.status === status)
-  const visible = filterRecipes(recipes, query, tag, null)
+  const visible = filterRecipes(recipes, query, tag, null).filter((r) => category === null || categoryOf(r) === category)
   const tags = allTags(recipes)
+  const styles = STYLES.filter((s) => recipes.some((r) => r.tags.includes(s)))
   const clearFilters = () => {
     setQuery('')
     setTag(null)
+    setCategory(null)
   }
 
   return (
@@ -77,11 +83,29 @@ export function RecipeList({ status }: { status: Status }) {
             />
           </label>
 
-          <div className="recipe-list__chips" role="group" aria-label="Filtres">
-            {tags.map((t) => (
-              <FilterChip key={t} label={t} pressed={tag === t} onToggle={() => setTag(tag === t ? null : t)} />
-            ))}
-          </div>
+          {isCatalogue ? (
+            <>
+              <div className="recipe-list__chips" role="group" aria-label="Catégories">
+                <FilterChip label="Tout" pressed={category === null} onToggle={() => setCategory(null)} />
+                {CATEGORIES.filter((c) => recipes.some((r) => categoryOf(r) === c.tag)).map((c) => (
+                  <FilterChip key={c.tag} label={c.label} pressed={category === c.tag} onToggle={() => setCategory(category === c.tag ? null : c.tag)} />
+                ))}
+              </div>
+              {styles.length > 0 && (
+                <div className="recipe-list__chips" role="group" aria-label="Style">
+                  {styles.map((s) => (
+                    <FilterChip key={s} label={s} pressed={tag === s} onToggle={() => setTag(tag === s ? null : s)} />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="recipe-list__chips" role="group" aria-label="Filtres">
+              {tags.map((t) => (
+                <FilterChip key={t} label={t} pressed={tag === t} onToggle={() => setTag(tag === t ? null : t)} />
+              ))}
+            </div>
+          )}
 
           {visible.length === 0 ? (
             <div className="recipe-list__empty">
@@ -90,6 +114,22 @@ export function RecipeList({ status }: { status: Status }) {
                 Effacer les filtres
               </button>
             </div>
+          ) : isCatalogue ? (
+            // Catalogue : liste compacte rangée par catégorie, plus lisible qu'une mosaïque quand les recettes sont nombreuses.
+            groupByCategory(visible).map((g) => (
+              <section key={g.key} className="recipe-list__group">
+                <h2>
+                  {g.label} ({g.recipes.length})
+                </h2>
+                <ul className="recipe-list__rows" aria-label={g.label}>
+                  {g.recipes.map((r) => (
+                    <li key={r.id}>
+                      <RecipeRow recipe={r} foods={foods} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
           ) : (
             <ul className="recipe-list__items">
               {shuffleStable(visible, SESSION_SEED).map((r, i, list) => (
