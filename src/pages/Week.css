@@ -70,7 +70,8 @@
   overflow: auto;
   container-type: inline-size;
   scroll-snap-type: x mandatory;
-  scroll-padding-left: 46px;
+  /* Un jour se cale juste après la colonne Midi/Soir, marge de la page comprise. */
+  scroll-padding-left: calc(46px + var(--gutter));
   scrollbar-width: none;
   margin-inline: calc(-1 * var(--gutter));
   padding-inline: var(--gutter);
