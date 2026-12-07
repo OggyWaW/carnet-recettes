@@ -27,6 +27,11 @@
   animation: bottom-sheet-in 180ms ease-out;
 }
 
+/* Le panneau ne reçoit le focus que pour capter le clavier : pas d'anneau autour de tout l'écran. */
+.bottom-sheet__panel:focus {
+  outline: none;
+}
+
 .bottom-sheet__panel--tall {
   top: 70px;
 }

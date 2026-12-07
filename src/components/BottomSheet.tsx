@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import './BottomSheet.css'
 
@@ -18,10 +18,18 @@ export function BottomSheet({
   children: ReactNode
   footer?: ReactNode
 }) {
+  const panel = useRef<HTMLDivElement>(null)
+  // Le focus entre dans le panneau (sauf si un champ s'en est déjà chargé) : Échap et le clavier y agissent.
+  useEffect(() => {
+    if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus()
+  }, [])
+
   return createPortal(
     <div className="bottom-sheet">
       <div className="bottom-sheet__shade" data-testid="sheet-shade" onClick={onClose} />
       <div
+        ref={panel}
+        tabIndex={-1}
         className={`bottom-sheet__panel${tall ? ' bottom-sheet__panel--tall' : ''}`}
         role="dialog"
         aria-modal="true"
