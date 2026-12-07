@@ -1,47 +1,72 @@
+/* Tuile de mosaïque : cadre blanc, ombre pleine verte. */
 .recipe-card {
-  display: flex;
-  gap: 14px;
-  padding: 10px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-l);
+  position: relative;
+  display: block;
+  height: 196px;
+  overflow: hidden;
+  border: 4px solid var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-solid);
+  background: var(--color-ink);
+  color: #ffffff;
 }
 
-.recipe-card:hover {
-  border-color: var(--color-border);
+.recipe-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--color-ink);
 }
 
 .recipe-card__photo {
-  flex: none;
-  width: 92px;
-  height: 92px;
-  border-radius: 12px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
+.recipe-card__photo > .recipe-tile {
+  width: 100%;
+  height: 100%;
+}
+
+.recipe-card__status {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+}
+
 .recipe-card__body {
-  flex: 1;
-  min-width: 0;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 4px 4px 4px 0;
+  gap: 3px;
+  padding: 28px 12px 11px;
+  /* Assez sombre en bas pour garder le texte blanc lisible sur une photo claire. */
+  background: linear-gradient(rgba(15, 30, 22, 0), rgba(15, 30, 22, 0.55) 35%, rgba(15, 30, 22, 0.82));
 }
 
 .recipe-card__name {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 17px;
-  line-height: 1.2;
+  font-size: 18px;
+  line-height: 1.1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .recipe-card__meta {
-  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 2px 10px;
   font-size: 13px;
-  color: var(--color-muted);
+  opacity: 0.92;
 }
 
 .recipe-card__time {

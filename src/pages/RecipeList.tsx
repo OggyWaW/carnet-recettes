@@ -33,7 +33,7 @@ export function RecipeList() {
       <header className="recipe-list__head">
         <h1 className="page-title">Mes recettes</h1>
         <div className="recipe-list__head-side">
-          {recipes.length > 0 && <span className="recipe-list__count">{recipes.length} recettes</span>}
+          {recipes.length > 0 && <span className="recipe-list__count">{recipes.length} recette{recipes.length > 1 ? 's' : ''}</span>}
           <Link to="/reglages" className="recipe-list__settings" aria-label="Réglages">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />

@@ -1,0 +1,17 @@
+.recipe-tile {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--color-bg);
+}
+
+.recipe-tile span {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 45cqh;
+  line-height: 1;
+  opacity: 0.9;
+  /* Remonte l'initiale pour laisser la place au nom en bas de carte. */
+  transform: translateY(-12%);
+}
