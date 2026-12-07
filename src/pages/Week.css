@@ -1,3 +1,8 @@
+/* La Semaine a son propre fond, plus clair : les photos ressortent. */
+body:has(.week) {
+  background: #f3f5ee;
+}
+
 .week {
   display: flex;
   flex-direction: column;
@@ -35,19 +40,13 @@
 .week__days {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 26px;
 }
 
 .week__day {
-  padding: 10px 14px 6px;
-  border-radius: var(--radius-l);
-  background: var(--color-surface);
-}
-
-/* Aujourd'hui ressort : liseré plein et ombre de la direction Pistache. */
-.week__day--today {
-  box-shadow: var(--shadow-solid);
-  outline: 2px solid var(--color-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .week__day--past {
@@ -56,97 +55,136 @@
 
 .week__day-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
+  margin-bottom: 2px;
 }
 
 .week__day h2 {
   margin: 0;
   font-weight: 800;
-  font-size: 18px;
+  font-size: 20px;
   color: var(--color-ink);
 }
 
 .week__today {
-  font-size: 13px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-totest-ink);
+  font-size: 12px;
   font-weight: 700;
-  color: var(--color-primary);
 }
 
-.week__meal-row {
+/* Un repas = une carte ; le soir un peu teinté pour le distinguer du midi. */
+.week__meal {
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: 0 1px 0 var(--color-border-soft);
+}
+
+.week__meal--soir {
+  background: #eaf0e1;
+  box-shadow: none;
+}
+
+.week__meal-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: var(--tap);
-  border-top: 1px solid var(--color-border-soft);
-}
-
-.week__meal:first-of-type .week__meal-row {
-  border-top: 0;
+  justify-content: space-between;
+  min-height: 36px;
 }
 
 .week__meal-label {
-  flex: none;
-  width: 40px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.week__add {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font: inherit;
   font-size: 13px;
   font-weight: 700;
-  color: var(--color-muted);
-}
-
-.week__slots {
-  flex: 1;
-  min-width: 0;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.week__slots li {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  column-gap: 6px;
-}
-
-.week__slots a {
-  color: var(--color-ink);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.week__catalogue {
-  font-size: 13px;
-  color: var(--color-primary);
-}
-
-.week__remove,
-.week__add {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: 20px;
-  line-height: 1;
   cursor: pointer;
 }
 
-.week__remove {
-  margin-left: auto;
+.week__empty {
+  margin: 4px 0 2px;
+  font-size: 14px;
+  color: #6f7c73;
+}
+
+.week__dishes {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.week__dish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 0;
   border: 0;
   background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.week__dish-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.week__dish-name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.week__course {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.week__course--apero {
+  color: var(--color-primary);
+}
+
+.week__course--entree {
+  color: #3f8c62;
+}
+
+.week__course--plat {
+  color: var(--color-ink);
+}
+
+.week__course--dessert {
+  color: #b07a10;
+}
+
+.week__course--autre {
   color: var(--color-muted);
 }
 
-.week__add {
-  border: 2px solid var(--color-ink);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font-weight: 700;
-}
-
-.week__add[aria-expanded='true'] {
-  background: var(--color-ink);
-  color: var(--color-surface);
+.week__parts {
+  flex: none;
+  font-size: 13px;
+  color: var(--color-muted);
 }
 
 .week__send {

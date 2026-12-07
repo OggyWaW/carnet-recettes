@@ -1,0 +1,44 @@
+.slot-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.slot-sheet__name {
+  display: block;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.slot-sheet__when {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.slot-sheet__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  border-top: 1px solid var(--color-border-soft);
+  font-size: 16px;
+}
+
+.slot-sheet__open {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.slot-sheet__remove {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-danger);
+  cursor: pointer;
+}

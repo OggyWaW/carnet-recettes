@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { RecipePicker } from '../components/RecipePicker'
+import { RecipeThumb } from '../components/RecipeThumb'
+import { SlotSheet } from '../components/SlotSheet'
 import { useRecipes } from '../data/recipes'
 import { useToday } from '../hooks/useToday'
-import { planRecipe, sendWeekToShopping, unplan, useWeek } from '../data/week'
-import { partsQuery } from '../domain/servings'
+import { sendWeekToShopping, useWeek } from '../data/week'
 import {
   addDays,
+  courseOf,
   dayLabel,
   EMPTY_WEEK,
   isDate,
@@ -18,6 +20,7 @@ import {
   weekDays,
   weekStart,
   weekTitle,
+  type Course,
   type Meal,
 } from '../domain/week'
 import './Week.css'
@@ -25,9 +28,15 @@ import './Week.css'
 type Sent = { count: number } | null
 
 const addId = (date: string, meal: Meal) => `semaine-ajout-${date}-${meal}`
+const dishId = (slotId: string) => `semaine-plat-${slotId}`
 
 /** « mardi 8 soir », pour les libellés d'accessibilité. */
 const where = (date: string, meal: Meal) => `${dayLabel(date).toLocaleLowerCase('fr')} ${meal}`
+
+const parts = (n: number) => `${n} part${n > 1 ? 's' : ''}`
+
+const COURSE_CLASS: Record<Course, string> = { Apéro: 'apero', Entrée: 'entree', Plat: 'plat', Dessert: 'dessert' }
+const courseClass = (course: Course | null) => (course ? COURSE_CLASS[course] : 'autre')
 
 /** Onglet Semaine : midis et soirs du lundi au dimanche, envoyés d'un geste aux Courses. */
 export function Week() {
@@ -40,12 +49,14 @@ export function Week() {
   const oldest = addDays(today, -RETENTION_DAYS)
   const [picking, setPicking] = useState<{ date: string; meal: Meal } | null>(null)
   const [sent, setSent] = useState<Sent>(null)
+  const [detail, setDetail] = useState<string | null>(null)
 
-  // Autre semaine affichée (flèches, onglet du bas, nouveau jour) : message et choix en cours n'ont plus cours.
+  // Autre semaine affichée (flèches, onglet du bas, nouveau jour) : message et panneaux en cours n'ont plus cours.
   const [shown, setShown] = useState(start)
   if (shown !== start) {
     setShown(start)
     setPicking(null)
+    setDetail(null)
     setSent(null)
   }
 
@@ -60,6 +71,18 @@ export function Week() {
 
   const byId = new Map((recipes ?? []).map((r) => [r.id, r]))
   const state = week ?? EMPTY_WEEK
+
+  // Le détail suit le créneau en direct (parts changées) ; il se ferme si le créneau disparaît.
+  const detailSlot = detail ? state.slots.find((s) => s.id === detail && !s.deletedAt) : undefined
+  const detailRecipe = detailSlot ? byId.get(detailSlot.recipeId) : undefined
+  const shownDetail = detailSlot && detailRecipe && !detailRecipe.deletedAt ? { slot: detailSlot, recipe: detailRecipe } : null
+
+  /** Ferme le détail et rend le focus à l'élément donné (le plat, ou l'ajout du repas s'il a été retiré). */
+  const closeDetail = (focusId: string) => {
+    setDetail(null)
+    // Après le rendu : le plat retiré disparaît, l'ajout du repas reste.
+    requestAnimationFrame(() => document.getElementById(focusId)?.focus())
+  }
 
   return (
     <main className="page week">
@@ -95,31 +118,10 @@ export function Week() {
                 const items = slotsAt(state, date, meal, byId)
                 const open = picking?.date === date && picking.meal === meal
                 return (
-                  <div key={meal} className="week__meal">
-                    <div className="week__meal-row">
+                  <div key={meal} className={`week__meal week__meal--${meal}`}>
+                    <div className="week__meal-head">
                       <span className="week__meal-label">{MEAL_LABELS[meal]}</span>
-                      <ul className="week__slots">
-                        {items.map(({ slot, recipe }) => (
-                          <li key={slot.id}>
-                            <Link to={`/recette/${recipe.id}${partsQuery(slot.servings, recipe.servings)}`}>
-                              {recipe.name} · {slot.servings} part{slot.servings > 1 ? 's' : ''}
-                            </Link>
-                            {recipe.status === 'a-tester' && <span className="week__catalogue">(Catalogue)</span>}
-                            <button
-                              type="button"
-                              className="week__remove"
-                              aria-label={`Retirer ${recipe.name} de ${where(date, meal)}`}
-                              onClick={() => {
-                                setSent(null)
-                                void unplan(slot.id)
-                              }}
-                            >
-                              ×
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      {/* Au-delà de 3 semaines, un créneau serait effacé aussitôt : pas de « + ». */}
+                      {/* Au-delà de 3 semaines, un créneau serait effacé aussitôt : pas d'ajout. */}
                       {date >= oldest && (
                         <button
                           type="button"
@@ -128,23 +130,44 @@ export function Week() {
                           aria-label={`Ajouter une recette à ${where(date, meal)}`}
                           aria-expanded={open}
                           onClick={() => {
-                            setPicking(open ? null : { date, meal })
+                            setPicking({ date, meal })
                             setSent(null)
                           }}
                         >
-                          +
+                          + Ajouter
                         </button>
                       )}
                     </div>
-                    {open && (
-                      <RecipePicker
-                        title={`Choisir une recette pour ${where(date, meal)}`}
-                        onCancel={closePicker}
-                        onPick={async (recipe, servings) => {
-                          closePicker()
-                          await planRecipe({ date, meal, recipeId: recipe.id, servings })
-                        }}
-                      />
+                    {items.length === 0 ? (
+                      <p className="week__empty">Rien de prévu</p>
+                    ) : (
+                      <ul className="week__dishes">
+                        {items.map(({ slot, recipe }) => {
+                          const course = courseOf(recipe)
+                          const kind = [course, recipe.status === 'a-tester' ? 'Catalogue' : null].filter(Boolean).join(' · ')
+                          return (
+                            <li key={slot.id}>
+                              <button
+                                type="button"
+                                id={dishId(slot.id)}
+                                className="week__dish"
+                                aria-label={`${recipe.name}, ${parts(slot.servings)}`}
+                                onClick={() => {
+                                  setDetail(slot.id)
+                                  setSent(null)
+                                }}
+                              >
+                                <RecipeThumb recipe={recipe} size={54} />
+                                <span className="week__dish-text">
+                                  <span className="week__dish-name">{recipe.name}</span>
+                                  {kind && <span className={`week__course week__course--${courseClass(course)}`}>{kind}</span>}
+                                </span>
+                                <span className="week__parts">{parts(slot.servings)}</span>
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
                     )}
                   </div>
                 )
@@ -153,6 +176,16 @@ export function Week() {
           )
         })}
       </div>
+
+      {picking && <RecipePicker date={picking.date} meal={picking.meal} onClose={closePicker} />}
+      {shownDetail && (
+        <SlotSheet
+          slot={shownDetail.slot}
+          recipe={shownDetail.recipe}
+          onClose={() => closeDetail(dishId(shownDetail.slot.id))}
+          onRemoved={() => closeDetail(addId(shownDetail.slot.date, shownDetail.slot.meal))}
+        />
+      )}
 
       <div className="week__send">
         <button
