@@ -53,9 +53,9 @@ export function Week() {
 
   /** Ferme le choix de recette et rend le focus à son « + ». */
   const closePicker = () => {
-    const from = picking
+    // Le « + » reste affiché : lui donner le focus tout de suite, avant que le panneau disparaisse avec le sien.
+    if (picking) document.getElementById(addId(picking.date, picking.meal))?.focus()
     setPicking(null)
-    if (from) requestAnimationFrame(() => document.getElementById(addId(from.date, from.meal))?.focus())
   }
 
   const byId = new Map((recipes ?? []).map((r) => [r.id, r]))
