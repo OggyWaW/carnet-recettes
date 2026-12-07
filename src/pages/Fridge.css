@@ -30,7 +30,7 @@
   width: 100%;
 }
 
-.fridge__picker input:disabled {
+.fridge__picker input[aria-disabled='true'] {
   opacity: 0.5;
 }
 

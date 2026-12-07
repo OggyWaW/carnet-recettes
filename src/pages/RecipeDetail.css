@@ -1,8 +1,8 @@
 .recipe-detail {
   max-width: 720px;
   margin: 0 auto;
-  /* Barre d'actions fixe + message « Ajoutée aux courses ». */
-  padding-bottom: calc(150px + env(safe-area-inset-bottom));
+  /* Barre d'actions fixe (deux rangées) + message « Ajoutée aux courses ». */
+  padding-bottom: calc(210px + env(safe-area-inset-bottom));
 }
 
 .recipe-detail__hero {
@@ -295,6 +295,12 @@
   font-size: 15px;
   color: var(--color-primary);
   font-weight: 700;
+}
+
+/* Planifier et Courses côte à côte ; Mode cuisine, l'action principale, sur toute la largeur. */
+.recipe-detail__actions > .recipe-detail__cook,
+.recipe-detail__actions > .recipe-detail__plan {
+  flex: 0 0 100%;
 }
 
 .recipe-detail__actions > .recipe-detail__added:empty {

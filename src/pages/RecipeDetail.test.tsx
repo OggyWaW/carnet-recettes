@@ -6,6 +6,7 @@ import { FOOD_MAP, FOODS } from '../domain/__fixtures__/foods'
 import { computeNutrition } from '../domain/nutrition'
 import { db } from '../data/db'
 import { resetFoodsCache } from '../data/foods'
+import { getWeek } from '../data/week'
 import type { Recipe } from '../domain/types'
 import { RecipeDetail } from './RecipeDetail'
 
@@ -45,6 +46,48 @@ describe('RecipeDetail', () => {
     expect(screen.getByText(/demi citron vert/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mode cuisine' })).toHaveAttribute('href', '/recette/curry/cuisine')
     expect(screen.getByRole('link', { name: 'Modifier la recette' })).toHaveAttribute('href', '/recette/curry/modifier')
+  })
+
+  describe('Planifier', () => {
+    beforeEach(async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 8, 12)) // mardi 8 décembre
+      await db.meta.clear()
+      await db.recipes.put(CURRY)
+    })
+    afterEach(() => vi.useRealTimers())
+
+    it('offers the days from today to next Sunday, evening by default', async () => {
+      const user = userEvent.setup()
+      renderDetail()
+      await user.click(await screen.findByRole('button', { name: 'Planifier' }))
+      const panel = screen.getByRole('dialog', { name: `Planifier ${CURRY.name}` })
+      const days = within(panel).getAllByRole('option').map((o) => o.textContent)
+      expect(days).toHaveLength(13)
+      expect(days[0]).toBe('mardi 8 décembre')
+      expect(days[12]).toBe('dimanche 20 décembre')
+      expect(within(panel).getByRole('button', { name: 'Soir' })).toHaveAttribute('aria-pressed', 'true')
+      await user.click(within(panel).getByRole('button', { name: 'Annuler' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('plans the recipe with the servings of the page', async () => {
+      const user = userEvent.setup()
+      renderDetail()
+      await user.click(await screen.findByRole('button', { name: 'Une part de moins' }))
+      const servings = CURRY.servings - 1
+      await user.click(screen.getByRole('button', { name: 'Planifier' }))
+      const panel = screen.getByRole('dialog')
+      await user.selectOptions(within(panel).getByLabelText('Jour'), 'jeudi 17 décembre')
+      await user.click(within(panel).getByRole('button', { name: 'Midi' }))
+      await user.click(within(panel).getByRole('button', { name: `Planifier pour ${servings} parts` }))
+
+      expect(await screen.findByText(`Planifiée jeudi 17 décembre, midi, pour ${servings} parts.`)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Voir la semaine' })).toHaveAttribute('href', '/semaine?du=2026-12-14')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      const [slot] = (await getWeek()).slots
+      expect(slot).toMatchObject({ date: '2026-12-17', meal: 'midi', recipeId: 'curry', servings })
+    })
   })
 
   it('shows the recipe initial in the hero when there is no photo', async () => {

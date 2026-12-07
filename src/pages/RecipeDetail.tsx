@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { MacroPanel } from '../components/MacroPanel'
+import { PlanPanel } from '../components/PlanPanel'
+import { longDayLabel, weekStart, type Meal } from '../domain/week'
 import { RecipeTile } from '../components/RecipeTile'
 import { ServingsStepper } from '../components/ServingsStepper'
 import { StatusBadge } from '../components/StatusBadge'
@@ -45,6 +47,8 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const servings = readServings(params.get('parts'), recipe.servings)
   const setServings = (n: number) => setParams(partsQuery(n, recipe.servings), { replace: true })
   const [added, setAdded] = useState<number | null>(null)
+  const [planning, setPlanning] = useState(false)
+  const [planned, setPlanned] = useState<{ date: string; meal: Meal; servings: number } | null>(null)
   const back = useBack(SPACE_PATH[recipe.status])
   const inCatalogue = recipe.status === 'a-tester'
   const [kept, setKept] = useState(false)
@@ -149,6 +153,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
               onChange={(n) => {
                 setServings(n)
                 setAdded(null)
+                setPlanned(null)
               }}
             />
           } />
@@ -212,18 +217,50 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
               Ajoutée aux courses pour {added} parts. <Link to="/courses">Voir la liste</Link>
             </>
           )}
+          {planned && (
+            <>
+              Planifiée {longDayLabel(planned.date)}, {planned.meal}, pour {planned.servings} part{planned.servings > 1 ? 's' : ''}.{' '}
+              <Link to={`/semaine?du=${weekStart(planned.date)}`}>Voir la semaine</Link>
+            </>
+          )}
         </p>
+        {planning && (
+          <div className="recipe-detail__plan">
+            <PlanPanel
+              recipe={recipe}
+              servings={servings}
+              onCancel={() => setPlanning(false)}
+              onDone={(date, meal) => {
+                setPlanning(false)
+                setPlanned({ date, meal, servings })
+              }}
+            />
+          </div>
+        )}
+        <button
+          type="button"
+          className="button-secondary"
+          aria-expanded={planning}
+          onClick={() => {
+            setPlanning(!planning)
+            setAdded(null)
+            setPlanned(null)
+          }}
+        >
+          Planifier
+        </button>
         <button
           type="button"
           className="button-secondary"
           onClick={async () => {
             await addToShopping(recipe, servings)
             setAdded(servings)
+            setPlanned(null)
           }}
         >
           Ajouter aux courses
         </button>
-        <Link to={`/recette/${recipe.id}/cuisine${partsQuery(servings, recipe.servings)}`} className="button-primary">
+        <Link to={`/recette/${recipe.id}/cuisine${partsQuery(servings, recipe.servings)}`} className="button-primary recipe-detail__cook">
           Mode cuisine
         </Link>
       </div>
