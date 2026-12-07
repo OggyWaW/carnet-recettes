@@ -1,7 +1,8 @@
 import { CURRY } from '../domain/__fixtures__/curry'
 import type { Recipe } from '../domain/types'
 import { db } from './db'
-import { addToShopping, getShopping } from './shopping'
+import { itemKey } from '../domain/shopping'
+import { addToShopping, getShopping, toggleShoppingItem } from './shopping'
 import { getWeek, planRecipe, sendWeekToShopping, unplan } from './week'
 
 const SOUPE: Recipe = { ...CURRY, id: 'soupe', name: 'Soupe' }
@@ -44,6 +45,24 @@ describe('week storage', () => {
     // Deux envois de la même semaine ne doublent rien.
     expect(await sendWeekToShopping('2026-12-07', '2026-12-08')).toBe(1)
     expect(await servingsOf('curry')).toBe(6)
+  })
+
+  it('keeps the ticks of recipes whose servings did not change when sending again', async () => {
+    await planRecipe({ date: '2026-12-09', meal: 'midi', recipeId: 'curry', servings: 2 })
+    await sendWeekToShopping('2026-12-07', '2026-12-08')
+    // Un article que seul le curry demande (la soupe partage les ingrédients du curry : on la vide).
+    await db.recipes.put({ ...SOUPE, ingredients: [] })
+    const bought = itemKey(CURRY.ingredients[0])
+    await toggleShoppingItem(bought, true)
+    await planRecipe({ date: '2026-12-10', meal: 'midi', recipeId: 'soupe', servings: 2 })
+    expect(await sendWeekToShopping('2026-12-07', '2026-12-08')).toBe(2)
+    const ticked = (await getShopping()).checked.filter((c) => c.done).map((c) => c.key)
+    expect(ticked).toEqual([bought])
+
+    // Plus de parts : il faut en racheter, l'article redevient à acheter.
+    await planRecipe({ date: '2026-12-11', meal: 'soir', recipeId: 'curry', servings: 2 })
+    await sendWeekToShopping('2026-12-07', '2026-12-08')
+    expect((await getShopping()).checked.filter((c) => c.done)).toEqual([])
   })
 
   it('sends nothing for a deleted recipe or an empty week', async () => {

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { CURRY } from '../domain/__fixtures__/curry'
@@ -113,10 +113,67 @@ describe('Week', () => {
 
   it('hides a deleted recipe', async () => {
     await planRecipe({ date: '2026-12-09', meal: 'midi', recipeId: 'salade', servings: 2 })
+    await planRecipe({ date: '2026-12-09', meal: 'midi', recipeId: 'curry', servings: 2 })
     await db.recipes.put({ ...SALADE, deletedAt: '2026-12-08T10:00:00.000Z' })
     renderAt()
-    await screen.findByRole('region', { name: 'Mercredi 9' })
+    // La recette encore là s'affiche : la semaine est chargée quand on vérifie l'absence de l'autre.
+    await screen.findByRole('link', { name: /Curry/ })
     expect(screen.queryByText(/Salade à tester/)).not.toBeInTheDocument()
+  })
+
+  it('moves to the new day when the app comes back after midnight', async () => {
+    vi.setSystemTime(new Date(2026, 11, 13, 23, 50)) // dimanche soir
+    await planRecipe({ date: '2026-12-13', meal: 'soir', recipeId: 'curry', servings: 2 })
+    const user = userEvent.setup()
+    renderAt()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Semaine du 7 décembre' })).toBeInTheDocument()
+    vi.setSystemTime(new Date(2026, 11, 14, 8)) // lundi matin
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Semaine du 14 décembre' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Envoyer la semaine aux courses' }))
+    expect(await screen.findByText('Aucune recette à venir cette semaine.')).toBeInTheDocument()
+  })
+
+  it('sends only the coming days, even on a week page opened yesterday', async () => {
+    vi.setSystemTime(new Date(2026, 11, 13, 23, 50))
+    await planRecipe({ date: '2026-12-13', meal: 'soir', recipeId: 'curry', servings: 2 })
+    const user = userEvent.setup()
+    renderAt('/semaine?du=2026-12-07')
+    await screen.findByRole('link', { name: /Curry/ })
+    vi.setSystemTime(new Date(2026, 11, 14, 8))
+    await user.click(screen.getByRole('button', { name: 'Envoyer la semaine aux courses' }))
+    expect(await screen.findByText('Aucune recette à venir cette semaine.')).toBeInTheDocument()
+  })
+
+  it('clears the message and the picker when the week changes', async () => {
+    await planRecipe({ date: '2026-12-10', meal: 'soir', recipeId: 'curry', servings: 4 })
+    const user = userEvent.setup()
+    renderAt()
+    await screen.findByRole('link', { name: /Curry/ })
+    await user.click(screen.getByRole('button', { name: 'Envoyer la semaine aux courses' }))
+    await screen.findByText('1 recette envoyée aux courses.')
+    await user.click(screen.getByRole('button', { name: 'Ajouter une recette à lundi 7 midi' }))
+    await user.click(screen.getByRole('button', { name: 'Semaine suivante' }))
+    expect(screen.queryByText('1 recette envoyée aux courses.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('offers no + on days older than 3 weeks', async () => {
+    renderAt('/semaine?du=2026-11-16') // aujourd'hui mardi 8 décembre : le plus ancien jour gardé est le mardi 17 novembre
+    const monday = await screen.findByRole('region', { name: 'Lundi 16' })
+    expect(within(monday).queryByRole('button', { name: /Ajouter une recette/ })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Mardi 17' })).getAllByRole('button', { name: /Ajouter une recette/ })).toHaveLength(2)
+  })
+
+  it('closes the picker with Escape and gives focus back to its +', async () => {
+    const user = userEvent.setup()
+    renderAt()
+    const add = await screen.findByRole('button', { name: 'Ajouter une recette à lundi 7 midi' })
+    await user.click(add)
+    expect(within(screen.getByRole('dialog')).getByRole('searchbox')).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(add).toHaveFocus()
   })
 
   it('sends the week to Courses', async () => {

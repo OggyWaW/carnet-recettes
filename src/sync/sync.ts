@@ -43,8 +43,10 @@ export async function syncNow(getToken: TokenProvider, now = Date.now()): Promis
   try {
     const merged = await withRetry(() => syncFile(graph))
     if (!merged) return 'conflict-retry'
-    if (!(await withRetry(() => syncWeekFile(graph, localDate(new Date(now)))))) return 'conflict-retry'
+    const week = await withRetry(() => syncWeekFile(graph, localDate(new Date(now))))
+    // Les photos suivent carnet.json, à jour même si semaine.json doit être retenté.
     await syncPhotos(graph, merged.recipes, now)
+    if (!week) return 'conflict-retry'
     await db.meta.put({ key: 'lastSync', value: new Date(now).toISOString() })
     return 'ok'
   } catch (e) {
@@ -63,9 +65,22 @@ async function withRetry<T>(run: () => Promise<T | null>): Promise<T | null> {
  * Un aller-retour sur un fichier JSON : lecture (null si absent), fusion locale, écriture conditionnée par l'eTag.
  * Renvoie null si le fichier a changé entre lecture et écriture.
  */
-async function roundTrip<T>(graph: Graph, file: string, mergeLocal: (remote: unknown) => Promise<T>): Promise<T | null> {
+async function roundTrip<T>(
+  graph: Graph,
+  file: string,
+  mergeLocal: (remote: unknown) => Promise<T>,
+  { unreadableAsEmpty = false } = {},
+): Promise<T | null> {
   const item = await graph.getItem(file)
-  const remote: unknown = item ? await (await graph.download(item)).json() : null
+  let remote: unknown = null
+  if (item) {
+    const res = await graph.download(item)
+    try {
+      remote = await res.json()
+    } catch (e) {
+      if (!unreadableAsEmpty) throw e
+    }
+  }
   const merged = await mergeLocal(remote)
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -107,7 +122,8 @@ function syncWeekFile(graph: Graph, today: string): Promise<RemoteWeek | null> {
       await db.meta.put({ key: WEEK_KEY, value: merged })
       return { version: 1 as const, slots: merged.slots }
     })
-  })
+    // Un planning illisible ne doit pas bloquer toute la synchro : il est remplacé par le planning local.
+  }, { unreadableAsEmpty: true })
 }
 
 function normalizeRemote(data: Partial<RemoteData>): RemoteData {

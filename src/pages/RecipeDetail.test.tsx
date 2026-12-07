@@ -67,8 +67,15 @@ describe('RecipeDetail', () => {
       expect(days[0]).toBe('mardi 8 décembre')
       expect(days[12]).toBe('dimanche 20 décembre')
       expect(within(panel).getByRole('button', { name: 'Soir' })).toHaveAttribute('aria-pressed', 'true')
-      await user.click(within(panel).getByRole('button', { name: 'Annuler' }))
+      expect(within(panel).getByLabelText('Jour')).toHaveFocus()
+      await user.keyboard('{Escape}')
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Planifier' })).toHaveFocus()
+
+      await user.click(screen.getByRole('button', { name: 'Planifier' }))
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Annuler' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Planifier' })).toHaveFocus()
     })
 
     it('plans the recipe with the servings of the page', async () => {

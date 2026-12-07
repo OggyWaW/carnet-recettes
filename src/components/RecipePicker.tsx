@@ -24,7 +24,14 @@ export function RecipePicker({
   const [servings, setServings] = useState(1)
 
   return (
-    <div className="recipe-picker" role="dialog" aria-label={title}>
+    <div
+      className="recipe-picker"
+      role="dialog"
+      aria-label={title}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onCancel()
+      }}
+    >
       <p className="recipe-picker__title">{title}</p>
 
       {chosen ? (
@@ -32,7 +39,8 @@ export function RecipePicker({
           <p className="recipe-picker__chosen">{chosen.name}</p>
           <ServingsStepper value={servings} onChange={setServings} />
           <div className="recipe-picker__actions">
-            <button type="button" className="button-primary" onClick={() => onPick(chosen, servings)}>
+            {/* Le bouton de la recette choisie disparaît : le focus passe à la suite logique. */}
+            <button type="button" className="button-primary" autoFocus onClick={() => onPick(chosen, servings)}>
               Ajouter
             </button>
             <button type="button" className="button-secondary" onClick={onCancel}>

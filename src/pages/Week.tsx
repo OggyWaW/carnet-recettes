@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { RecipePicker } from '../components/RecipePicker'
 import { useRecipes } from '../data/recipes'
+import { useToday } from '../hooks/useToday'
 import { planRecipe, sendWeekToShopping, unplan, useWeek } from '../data/week'
 import { partsQuery } from '../domain/servings'
 import {
@@ -12,6 +13,7 @@ import {
   localDate,
   MEAL_LABELS,
   MEALS,
+  RETENTION_DAYS,
   slotsAt,
   weekDays,
   weekStart,
@@ -22,6 +24,8 @@ import './Week.css'
 
 type Sent = { count: number } | null
 
+const addId = (date: string, meal: Meal) => `semaine-ajout-${date}-${meal}`
+
 /** « mardi 8 soir », pour les libellés d'accessibilité. */
 const where = (date: string, meal: Meal) => `${dayLabel(date).toLocaleLowerCase('fr')} ${meal}`
 
@@ -30,17 +34,28 @@ export function Week() {
   const recipes = useRecipes()
   const week = useWeek()
   const [params, setParams] = useSearchParams()
-  // Lu à l'ouverture de l'onglet : chaque visite repart du bon jour.
-  const [today] = useState(() => localDate(new Date()))
+  const today = useToday()
   const asked = params.get('du')
   const start = weekStart(isDate(asked) ? asked : today)
+  const oldest = addDays(today, -RETENTION_DAYS)
   const [picking, setPicking] = useState<{ date: string; meal: Meal } | null>(null)
   const [sent, setSent] = useState<Sent>(null)
 
-  const goTo = (date: string) => {
-    setParams({ du: date }, { replace: true })
+  // Autre semaine affichée (flèches, onglet du bas, nouveau jour) : message et choix en cours n'ont plus cours.
+  const [shown, setShown] = useState(start)
+  if (shown !== start) {
+    setShown(start)
     setPicking(null)
     setSent(null)
+  }
+
+  const goTo = (date: string) => setParams({ du: date }, { replace: true })
+
+  /** Ferme le choix de recette et rend le focus à son « + ». */
+  const closePicker = () => {
+    const from = picking
+    setPicking(null)
+    if (from) requestAnimationFrame(() => document.getElementById(addId(from.date, from.meal))?.focus())
   }
 
   const byId = new Map((recipes ?? []).map((r) => [r.id, r]))
@@ -94,32 +109,39 @@ export function Week() {
                               type="button"
                               className="week__remove"
                               aria-label={`Retirer ${recipe.name} de ${where(date, meal)}`}
-                              onClick={() => unplan(slot.id)}
+                              onClick={() => {
+                                setSent(null)
+                                void unplan(slot.id)
+                              }}
                             >
                               ×
                             </button>
                           </li>
                         ))}
                       </ul>
-                      <button
-                        type="button"
-                        className="week__add"
-                        aria-label={`Ajouter une recette à ${where(date, meal)}`}
-                        aria-expanded={open}
-                        onClick={() => {
-                          setPicking(open ? null : { date, meal })
-                          setSent(null)
-                        }}
-                      >
-                        +
-                      </button>
+                      {/* Au-delà de 3 semaines, un créneau serait effacé aussitôt : pas de « + ». */}
+                      {date >= oldest && (
+                        <button
+                          type="button"
+                          id={addId(date, meal)}
+                          className="week__add"
+                          aria-label={`Ajouter une recette à ${where(date, meal)}`}
+                          aria-expanded={open}
+                          onClick={() => {
+                            setPicking(open ? null : { date, meal })
+                            setSent(null)
+                          }}
+                        >
+                          +
+                        </button>
+                      )}
                     </div>
                     {open && (
                       <RecipePicker
                         title={`Choisir une recette pour ${where(date, meal)}`}
-                        onCancel={() => setPicking(null)}
+                        onCancel={closePicker}
                         onPick={async (recipe, servings) => {
-                          setPicking(null)
+                          closePicker()
                           await planRecipe({ date, meal, recipeId: recipe.id, servings })
                         }}
                       />
@@ -136,7 +158,8 @@ export function Week() {
         <button
           type="button"
           className="button-primary"
-          onClick={async () => setSent({ count: await sendWeekToShopping(start, today) })}
+          // Jour relu au moment du geste : une page ouverte hier n'envoie pas les repas déjà passés.
+          onClick={async () => setSent({ count: await sendWeekToShopping(start, localDate(new Date())) })}
         >
           Envoyer la semaine aux courses
         </button>

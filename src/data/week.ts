@@ -11,7 +11,8 @@ import {
 } from '../domain/week'
 import { notifyLocalChange } from './changes'
 import { db } from './db'
-import { addManyToShopping } from './shopping'
+import { liveEntries } from '../domain/shopping'
+import { addManyToShopping, getShopping } from './shopping'
 
 export const WEEK_KEY = 'semaine'
 
@@ -40,7 +41,10 @@ export async function sendWeekToShopping(start: string, today: string): Promise<
   const recipes = new Map((await db.recipes.toArray()).map((r) => [r.id, r]))
   const totals = weekTotals(await getWeek(), start, today, recipes)
   if (totals.size === 0) return 0
-  await addManyToShopping([...totals].map(([id, servings]) => ({ recipe: recipes.get(id)!, servings })))
+  // Une recette déjà dans Courses avec les mêmes parts n'est pas renvoyée : ses articles cochés le restent.
+  const current = new Map(liveEntries(await getShopping()).map((e) => [e.recipeId, e.servings]))
+  const changed = [...totals].filter(([id, servings]) => current.get(id) !== servings)
+  if (changed.length > 0) await addManyToShopping(changed.map(([id, servings]) => ({ recipe: recipes.get(id)!, servings })))
   return totals.size
 }
 

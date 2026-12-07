@@ -31,11 +31,19 @@ export function PlanPanel({
   const [meal, setMeal] = useState<Meal>('soir')
 
   return (
-    <div className="plan-panel" role="dialog" aria-label={`Planifier ${recipe.name}`}>
+    <div
+      className="plan-panel"
+      role="dialog"
+      aria-label={`Planifier ${recipe.name}`}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onCancel()
+      }}
+    >
       <label htmlFor={`${id}-day`} className="plan-panel__label">
         Jour
       </label>
-      <select id={`${id}-day`} value={date} onChange={(e) => setDate(e.target.value)}>
+      {/* Le panneau s'ouvre sur un geste : le choix du jour est la première question. */}
+      <select id={`${id}-day`} value={date} autoFocus onChange={(e) => setDate(e.target.value)}>
         {days.map((d) => (
           <option key={d} value={d}>
             {longDayLabel(d)}

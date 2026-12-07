@@ -161,10 +161,19 @@ describe('syncNow', () => {
       expect(put.headers['If-Match']).toBe('"w1"')
     })
 
-    it('reads an unreadable file as empty', async () => {
-      graph.files.set('semaine.json', { body: '{"version":1}', eTag: '"w1"', modified: RECENT })
+    it.each(['{"version":1}', 'pas du json'])('reads a file without slots or corrupt (%s) as empty', async (body) => {
+      graph.files.set('semaine.json', { body, eTag: '"w1"', modified: RECENT })
       expect(await syncNow(token, NOW)).toBe('ok')
       expect(remoteWeek()).toEqual({ version: 1, slots: [] })
+    })
+
+    it('keeps carnet.json and sends photos even when semaine.json keeps changing', async () => {
+      await db.recipes.put({ ...CURRY, photoId: 'p1' })
+      await db.photos.put({ id: 'p1', blob: new Blob(['x']), synced: false })
+      graph.failNextPuts(0, 412, 412)
+      expect(await syncNow(token, NOW)).toBe('conflict-retry')
+      expect(graph.remote().recipes.map((r) => r.id)).toEqual(['curry'])
+      expect(graph.files.has('photos/p1.jpg')).toBe(true)
     })
 
     it('retries once when semaine.json changed meanwhile', async () => {

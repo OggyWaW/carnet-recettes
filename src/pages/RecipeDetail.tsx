@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { MacroPanel } from '../components/MacroPanel'
 import { PlanPanel } from '../components/PlanPanel'
@@ -48,6 +48,12 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const setServings = (n: number) => setParams(partsQuery(n, recipe.servings), { replace: true })
   const [added, setAdded] = useState<number | null>(null)
   const [planning, setPlanning] = useState(false)
+  const planButton = useRef<HTMLButtonElement>(null)
+  /** Ferme le panneau et rend le focus au bouton « Planifier ». */
+  const closePlan = () => {
+    setPlanning(false)
+    planButton.current?.focus()
+  }
   const [planned, setPlanned] = useState<{ date: string; meal: Meal; servings: number } | null>(null)
   const back = useBack(SPACE_PATH[recipe.status])
   const inCatalogue = recipe.status === 'a-tester'
@@ -229,15 +235,16 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
             <PlanPanel
               recipe={recipe}
               servings={servings}
-              onCancel={() => setPlanning(false)}
+              onCancel={closePlan}
               onDone={(date, meal) => {
-                setPlanning(false)
+                closePlan()
                 setPlanned({ date, meal, servings })
               }}
             />
           </div>
         )}
         <button
+          ref={planButton}
           type="button"
           className="button-secondary"
           aria-expanded={planning}
