@@ -30,23 +30,6 @@
   height: 100%;
 }
 
-.recipe-card__status {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  display: flex;
-}
-
-/* Liseré blanc : la pastille bordeaux reste visible sur une tuile bordeaux. */
-.recipe-card__status .status-badge--a-tester {
-  box-shadow: 0 0 0 2px #ffffff;
-}
-
-/* Liseré vert : la pastille blanche reste visible sur une photo claire. */
-.recipe-card__status .status-badge--approuvee {
-  box-shadow: 0 0 0 2px var(--color-ink);
-}
-
 .recipe-card__body {
   position: absolute;
   left: 0;

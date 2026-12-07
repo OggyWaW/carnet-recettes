@@ -1,6 +1,6 @@
 import { CURRY } from '../domain/__fixtures__/curry'
 import { db } from './db'
-import { createEmptyRecipe, deleteRecipe, getRecipe, listRecipes, saveRecipe } from './recipes'
+import { createEmptyRecipe, deleteRecipe, getRecipe, listRecipes, saveRecipe, setRecipeStatus } from './recipes'
 
 const draft = (id: string, name: string) => {
   const { createdAt: _c, updatedAt: _u, ...rest } = { ...CURRY, id, name }
@@ -65,5 +65,29 @@ describe('recipes store', () => {
     const r = createEmptyRecipe()
     expect(r.id).toMatch(/^[0-9a-f-]{36}$/)
     expect(r).toMatchObject({ name: '', status: 'a-tester', servings: 4, ingredients: [], steps: [], tags: [] })
+  })
+
+  it('creates an empty recipe in the given space', () => {
+    expect(createEmptyRecipe('approuvee').status).toBe('approuvee')
+    expect(createEmptyRecipe().status).toBe('a-tester')
+  })
+
+  it('moves a recipe between spaces with a newer timestamp', async () => {
+    await saveRecipe({ ...draft('a', 'Curry'), status: 'a-tester' })
+    vi.setSystemTime(new Date('2026-12-07T10:01:00.000Z'))
+    await setRecipeStatus('a', 'approuvee')
+    const moved = await getRecipe('a')
+    expect(moved?.status).toBe('approuvee')
+    expect(moved?.updatedAt).toBe('2026-12-07T10:01:00.000Z')
+  })
+
+  it('ignores moving an unknown recipe', async () => {
+    await expect(setRecipeStatus('nope', 'approuvee')).resolves.toBeUndefined()
+    expect(await getRecipe('nope')).toBeUndefined()
+  })
+
+  it('keeps sourceUrl when saving', async () => {
+    await saveRecipe({ ...draft('a', 'Curry'), sourceUrl: 'https://exemple.fr/curry' })
+    expect((await getRecipe('a'))?.sourceUrl).toBe('https://exemple.fr/curry')
   })
 })

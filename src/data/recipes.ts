@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { nextTimestamp } from '../domain/clock'
-import type { Recipe } from '../domain/types'
+import type { Recipe, Status } from '../domain/types'
 import { notifyLocalChange } from './changes'
 import { db } from './db'
 
@@ -45,11 +45,22 @@ export async function deleteRecipe(id: string): Promise<void> {
   notifyLocalChange()
 }
 
-export function createEmptyRecipe(): RecipeDraft {
+/** Range la recette dans Mes recettes (approuvee) ou dans le Catalogue (a-tester). */
+export async function setRecipeStatus(id: string, status: Status): Promise<void> {
+  const changed = await db.transaction('rw', db.recipes, async () => {
+    const existing = await db.recipes.get(id)
+    if (!existing) return false
+    await db.recipes.put({ ...existing, status, updatedAt: nextTimestamp(existing.updatedAt) })
+    return true
+  })
+  if (changed) notifyLocalChange()
+}
+
+export function createEmptyRecipe(status: Status = 'a-tester'): RecipeDraft {
   return {
     id: crypto.randomUUID(),
     name: '',
-    status: 'a-tester',
+    status,
     remarks: '',
     servings: 4,
     prepMin: 0,

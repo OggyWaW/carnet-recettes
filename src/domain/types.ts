@@ -33,6 +33,8 @@ export interface Recipe {
   ingredients: IngredientLine[]
   steps: Step[]
   photoId?: string
+  /** Lien de la recette d'origine. */
+  sourceUrl?: string
   createdAt: string
   updatedAt: string
   deletedAt?: string

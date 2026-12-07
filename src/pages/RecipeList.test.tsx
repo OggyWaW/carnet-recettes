@@ -33,12 +33,12 @@ describe('RecipeList', () => {
     expect(screen.getByRole('link', { name: 'Créer ma première recette' })).toHaveAttribute('href', '/nouvelle')
   })
 
-  it('shows recipe cards with status, total time and kcal per serving', async () => {
+  it('shows recipe cards with total time and kcal per serving, without status', async () => {
     await db.recipes.put(CURRY)
     renderList()
     const card = await screen.findByRole('link', { name: /Curry de pois chiches/ })
     expect(card).toHaveAttribute('href', '/recette/curry')
-    expect(card).toHaveTextContent('Approuvée')
+    expect(card).not.toHaveTextContent('Mes recettes')
     expect(card).toHaveTextContent('35 min')
     const expected = Math.round(computeNutrition(CURRY, FOOD_MAP).perServing.kcal)
     expect(await screen.findByText(`${expected} kcal / part`)).toBeInTheDocument()

@@ -39,7 +39,6 @@ describe('RecipeDetail', () => {
     await db.recipes.put(CURRY)
     renderDetail()
     expect(await screen.findByRole('heading', { level: 1, name: CURRY.name })).toBeInTheDocument()
-    expect(screen.getByText('Approuvée')).toBeInTheDocument()
     expect(screen.getByText('35 min')).toBeInTheDocument()
     expect(screen.getByText('Cocotte')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem').some((li) => li.textContent?.includes('Ajouter la pâte de curry'))).toBe(true)

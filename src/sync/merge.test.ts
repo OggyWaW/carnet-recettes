@@ -21,6 +21,10 @@ describe('mergeRecipes', () => {
     const merged = mergeRecipes([curry(10)], [{ ...curry(9), id: 'autre' }])
     expect(merged.map((r) => r.id).sort()).toEqual(['autre', 'curry'])
   })
+
+  it('keeps fields unknown to older versions', () => {
+    expect(mergeRecipes([], [curry(10, { sourceUrl: 'https://x' })])[0].sourceUrl).toBe('https://x')
+  })
 })
 
 describe('mergeShopping', () => {
