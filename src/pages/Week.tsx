@@ -149,8 +149,12 @@ export function Week() {
     const main = items.find((i) => courseOf(i.recipe) === 'Plat') ?? items[0]
     return (
       <div className={`week__cell week__cell--${meal}`}>
-        <div className="week__card" data-dishes={Math.min(items.length, 4)}>
-          <MealBanner recipe={main.recipe} />
+        <div className="week__card">
+          {/* Le + vit sur la photo : le bandeau ne coûte pas plus de place qu'un bouton sous la liste. */}
+          <div className="week__top">
+            <MealBanner recipe={main.recipe} />
+            {canAdd && add('+', 'week__add')}
+          </div>
           <ul className="week__dishes">
             {items.map(({ slot, recipe }: { slot: PlannedSlot; recipe: Recipe }) => {
               const course = courseOf(recipe)
@@ -176,7 +180,6 @@ export function Week() {
               )
             })}
           </ul>
-          {canAdd && add('+', 'week__add')}
         </div>
       </div>
     )

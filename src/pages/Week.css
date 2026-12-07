@@ -171,32 +171,18 @@
   background: #f6f8f1;
 }
 
-/* La photo ne s'affiche que si toute la liste des plats tient encore dessous : la liste passe avant. */
-.week__banner {
+/* Bandeau photo fin, sur toutes les cartes, avec le + posé dessus. */
+.week__top {
+  position: relative;
   flex: none;
-  display: none;
-  height: 58px;
+}
+
+.week__banner {
+  display: block;
+  height: 44px;
   border-bottom: 2px solid var(--color-ink);
   background: var(--color-ink);
   container-type: size;
-}
-
-@container (min-height: 160px) {
-  .week__card[data-dishes='1'] .week__banner {
-    display: block;
-  }
-}
-
-@container (min-height: 215px) {
-  .week__card[data-dishes='2'] .week__banner {
-    display: block;
-  }
-}
-
-@container (min-height: 270px) {
-  .week__card[data-dishes='3'] .week__banner {
-    display: block;
-  }
 }
 
 .week__banner img {
@@ -224,7 +210,7 @@
   scrollbar-width: none;
   list-style: none;
   margin: 0;
-  padding: 5px 7px 0;
+  padding: 4px 7px 6px;
 }
 
 .week__dish {
@@ -248,6 +234,13 @@
   font-weight: 700;
   line-height: 1.2;
   hyphens: auto;
+}
+
+/* Petit écran : un nom par ligne, pour que trois plats tiennent sans défiler. */
+@container (max-height: 220px) {
+  .week__dish-name {
+    -webkit-line-clamp: 1;
+  }
 }
 
 .week__course {
@@ -278,12 +271,12 @@
 }
 
 .week__add {
-  flex: none;
-  align-self: flex-end;
+  position: absolute;
+  top: 8px;
+  right: 6px;
   width: 28px;
   height: 28px;
-  margin: 4px 6px 6px;
-  border: 0;
+  border: 2px solid var(--color-surface);
   border-radius: 50%;
   background: var(--color-ink);
   color: var(--color-surface);
