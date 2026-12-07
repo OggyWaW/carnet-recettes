@@ -13,7 +13,6 @@
   gap: 8px;
   padding: 10px 16px;
   background: var(--color-bg);
-  border-bottom: 1px solid var(--color-border);
 }
 
 .recipe-edit__bar a {
@@ -22,8 +21,9 @@
 }
 
 .recipe-edit__bar h1 {
-  font-weight: 700;
-  font-size: 17px;
+  font-weight: 800;
+  font-size: 19px;
+  color: var(--color-ink);
   text-align: center;
 }
 
@@ -55,12 +55,18 @@
 .recipe-edit__section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-solid);
 }
 
 .recipe-edit__section h2 {
-  font-weight: 700;
-  font-size: 19px;
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
 }
 
 .recipe-edit__confirm {
@@ -96,7 +102,7 @@
 .ingredient-adder label {
   font-size: 13px;
   font-weight: 700;
-  color: #4c5a52;
+  color: var(--color-ink);
 }
 
 .field input,
@@ -107,8 +113,8 @@
   min-height: var(--tap);
   min-width: 0;
   padding: 0 12px;
-  border: 1.5px solid var(--color-border);
-  border-radius: 12px;
+  border: 2px solid var(--color-border-soft);
+  border-radius: 14px;
   background: var(--color-surface);
   font-size: 16px;
 }
@@ -124,7 +130,7 @@
 .ingredient-adder input:focus,
 .list-input__add input:focus {
   outline: none;
-  border-color: var(--color-primary);
+  border-color: var(--color-ink);
 }
 
 .field input[aria-invalid='true'] {
@@ -158,8 +164,9 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #4c5a52;
+  color: var(--color-muted);
   font-size: 14px;
+  font-weight: 500;
 }
 
 .segmented button[aria-pressed='true'] {
@@ -192,10 +199,11 @@
 
 .button-dashed {
   min-height: var(--tap);
-  border: 1.5px dashed #9aa79f;
-  border-radius: 12px;
+  border: 2px dashed var(--color-ink);
+  border-radius: 14px;
   background: transparent;
-  color: #4c5a52;
+  color: var(--color-ink);
+  font-weight: 700;
 }
 
 .button-link {
@@ -233,8 +241,8 @@
 }
 
 .photo-field__empty {
-  border: 1.5px dashed #9aa79f;
-  background: var(--color-surface);
+  border: 2px dashed var(--color-border-soft);
+  background: var(--color-bg);
 }
 
 .photo-field__actions {
@@ -258,8 +266,8 @@
 .ingredient-row {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-m);
+  border: 2px solid var(--color-border-soft);
+  border-radius: 18px;
   background: var(--color-surface);
   display: flex;
   flex-direction: column;
@@ -287,7 +295,7 @@
 .ingredient-row__ciqual {
   margin: 0;
   font-size: 12px;
-  color: #4c5a52;
+  color: var(--color-muted);
 }
 
 .ingredient-adder {
@@ -296,8 +304,8 @@
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  border: 1.5px solid var(--color-primary);
-  border-radius: var(--radius-m);
+  border: 2px solid var(--color-ink);
+  border-radius: 18px;
   background: var(--color-surface);
 }
 
@@ -323,7 +331,7 @@
 
 .ingredient-adder__list li[aria-selected='true'],
 .ingredient-adder__list li:hover {
-  background: var(--color-approved-bg);
+  background: var(--color-bg);
 }
 
 .ingredient-adder__kcal {
@@ -344,8 +352,8 @@
 
 .steps-editor__item {
   padding: 10px 12px;
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-m);
+  border: 2px solid var(--color-border-soft);
+  border-radius: 18px;
   background: var(--color-surface);
   display: flex;
   flex-direction: column;
@@ -389,10 +397,11 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding-left: 12px;
-  border-radius: var(--radius-s);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  padding-left: 13px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-bg);
+  font-weight: 700;
   font-size: 14px;
 }
 
@@ -401,11 +410,11 @@
   height: 36px;
   border: 0;
   background: none;
-  color: var(--color-muted);
+  color: var(--color-bg);
   font-size: 18px;
 }
 
-/* Suggestions : pointillés, pour les distinguer des valeurs choisies */
+/* Suggestions : pastilles cerclées ; les valeurs choisies sont pleines. */
 .list-input__suggestions {
   list-style: none;
   margin: 0;
@@ -418,18 +427,19 @@
 .list-input__suggestions button {
   min-height: 36px;
   padding: 0 12px;
-  border: 1.5px dashed var(--color-border);
-  border-radius: var(--radius-s);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--color-border-soft);
   background: none;
-  color: var(--color-muted);
+  color: var(--color-ink);
   font: inherit;
+  font-weight: 500;
   font-size: 14px;
   cursor: pointer;
 }
 
 .list-input__suggestions button:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
 }
 
 .list-input__suggestions button:focus-visible {

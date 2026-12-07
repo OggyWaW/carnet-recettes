@@ -11,13 +11,15 @@
   gap: 12px;
   padding: 18px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-solid);
 }
 
 .settings__card h2 {
-  font-weight: 700;
-  font-size: 20px;
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
 }
 
 .settings__card p {
@@ -26,6 +28,7 @@
 
 .settings__card a {
   color: var(--color-primary);
+  font-weight: 700;
   text-decoration: underline;
 }
 
@@ -39,7 +42,7 @@
 }
 
 .settings__status--ok {
-  color: var(--color-primary);
+  color: var(--color-ink);
   font-weight: 700;
 }
 

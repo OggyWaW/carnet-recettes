@@ -28,22 +28,24 @@
 }
 
 .shopping h2 {
-  font-weight: 700;
-  font-size: 18px;
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
   margin-bottom: 8px;
 }
 
 .shopping ul {
   list-style: none;
   margin: 0;
-  padding: 4px 14px;
+  padding: 4px 16px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: 16px;
+  border-radius: 22px;
+  box-shadow: var(--shadow-solid);
 }
 
 .shopping li + li {
-  border-top: 1px solid #eef1ec;
+  border-top: 1px solid var(--color-border-soft);
 }
 
 .shopping__recipes li {
@@ -95,7 +97,7 @@
   height: 22px;
   flex: none;
   margin: 0;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-ink);
 }
 
 .shopping__label {
@@ -104,6 +106,7 @@
 
 .shopping__qty {
   font-weight: 700;
+  color: var(--color-primary);
   white-space: nowrap;
 }
 
