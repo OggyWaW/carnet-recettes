@@ -3,7 +3,7 @@ import type { Recipe } from '../domain/types'
 import { db } from './db'
 import { itemKey } from '../domain/shopping'
 import { addToShopping, getShopping, toggleShoppingItem } from './shopping'
-import { getWeek, planRecipe, sendWeekToShopping, unplan } from './week'
+import { changeServings, getWeek, planRecipe, sendWeekToShopping, unplan } from './week'
 
 const SOUPE: Recipe = { ...CURRY, id: 'soupe', name: 'Soupe' }
 
@@ -29,6 +29,13 @@ describe('week storage', () => {
     expect(slot).toMatchObject({ date: '2026-12-08', meal: 'soir', recipeId: 'curry', servings: 4 })
     await unplan(slot.id)
     expect((await getWeek()).slots[0].deletedAt).toBeDefined()
+  })
+
+  it('gives the id of a new slot and changes its servings', async () => {
+    const id = await planRecipe({ date: '2026-12-09', meal: 'soir', recipeId: 'curry', servings: 4 })
+    expect((await getWeek()).slots[0].id).toBe(id)
+    await changeServings(id, 3)
+    expect((await getWeek()).slots[0].servings).toBe(3)
   })
 
   it('sends the coming days of the week to Courses, servings added up and replacing', async () => {

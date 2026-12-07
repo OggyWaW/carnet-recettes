@@ -5,6 +5,7 @@ import {
   localDate,
   pruneSlots,
   removeSlot,
+  setSlotServings,
   weekTotals,
   type PlannedSlot,
   type WeekState,
@@ -31,10 +32,16 @@ async function update(change: (s: WeekState) => WeekState): Promise<void> {
   notifyLocalChange()
 }
 
-export const planRecipe = (slot: Pick<PlannedSlot, 'date' | 'meal' | 'recipeId' | 'servings'>) =>
-  update((s) => addSlot(s, slot, crypto.randomUUID()))
+/** Place une recette sur un repas ; renvoie l'id du créneau créé. */
+export async function planRecipe(slot: Pick<PlannedSlot, 'date' | 'meal' | 'recipeId' | 'servings'>): Promise<string> {
+  const id = crypto.randomUUID()
+  await update((s) => addSlot(s, slot, id))
+  return id
+}
 
 export const unplan = (id: string) => update((s) => removeSlot(s, id))
+
+export const changeServings = (id: string, servings: number) => update((s) => setSlotServings(s, id, servings))
 
 /** Envoie aux Courses les recettes de la semaine, d'aujourd'hui à dimanche ; renvoie le nombre de recettes envoyées. */
 export async function sendWeekToShopping(start: string, today: string): Promise<number> {

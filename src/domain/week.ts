@@ -1,4 +1,5 @@
 import { nextTimestamp } from './clock'
+import { MAX_SERVINGS, MIN_SERVINGS } from './servings'
 import type { Recipe } from './types'
 
 export type Meal = 'midi' | 'soir'
@@ -101,18 +102,64 @@ export function removeSlot(state: WeekState, id: string, now = Date.now()): Week
   }
 }
 
-/** Créneaux visibles d'un repas : retraits et recettes supprimées exclus. */
+/** Types de plat dans l'ordre d'un repas. */
+export const COURSE_ORDER = ['Apéro', 'Entrée', 'Plat', 'Dessert'] as const
+
+export type Course = (typeof COURSE_ORDER)[number]
+
+/** Type de plat de la recette, d'après ses étiquettes ; null si elle n'en a pas. */
+export function courseOf(recipe: Recipe): Course | null {
+  return COURSE_ORDER.find((c) => recipe.tags.includes(c)) ?? null
+}
+
+/** Rang dans un repas : les recettes sans type passent après le dessert. */
+function courseRank(recipe: Recipe): number {
+  const course = courseOf(recipe)
+  return course ? COURSE_ORDER.indexOf(course) : COURSE_ORDER.length
+}
+
+/** Créneaux visibles d'un repas, dans l'ordre du repas : retraits et recettes supprimées exclus. */
 export function slotsAt(
   state: WeekState,
   date: string,
   meal: Meal,
   recipes: Map<string, Recipe>,
 ): { slot: PlannedSlot; recipe: Recipe }[] {
-  return state.slots.flatMap((slot) => {
+  const items = state.slots.flatMap((slot) => {
     const recipe = recipes.get(slot.recipeId)
     if (slot.deletedAt || slot.date !== date || slot.meal !== meal || !recipe || recipe.deletedAt) return []
     return [{ slot, recipe }]
   })
+  // Tri stable : à type égal, l'ordre d'ajout est gardé.
+  return items.sort((a, b) => courseRank(a.recipe) - courseRank(b.recipe))
+}
+
+/** Nouvelles parts d'un créneau, bornées ; horodaté pour que la synchro garde la dernière modification. */
+export function setSlotServings(state: WeekState, id: string, servings: number, now = Date.now()): WeekState {
+  const value = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(servings)))
+  return {
+    slots: state.slots.map((s) => (s.id === id ? { ...s, servings: value, updatedAt: nextTimestamp(s.updatedAt, now) } : s)),
+  }
+}
+
+/** Recettes planifiées le plus récemment (créneaux retirés compris), sans doublon ni recette supprimée. */
+export function recentRecipeIds(state: WeekState, recipes: Map<string, Recipe>, limit = 8): string[] {
+  const ids: string[] = []
+  const newest = [...state.slots].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
+  for (const s of newest) {
+    const recipe = recipes.get(s.recipeId)
+    if (!recipe || recipe.deletedAt || ids.includes(s.recipeId)) continue
+    ids.push(s.recipeId)
+    if (ids.length === limit) break
+  }
+  return ids
+}
+
+/** Résumé d'un repas : son plat principal (sinon le premier plat) et le nombre d'autres plats. */
+export function mealSummary(items: { recipe: Recipe }[]): { name: string; more: number } | null {
+  if (items.length === 0) return null
+  const main = items.find((i) => courseOf(i.recipe) === 'Plat') ?? items[0]
+  return { name: main.recipe.name, more: items.length - 1 }
 }
 
 /** Parts à acheter par recette, d'aujourd'hui (inclus) au dimanche de la semaine. */

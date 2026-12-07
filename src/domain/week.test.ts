@@ -3,12 +3,16 @@ import type { Recipe } from './types'
 import {
   addDays,
   addSlot,
+  courseOf,
   dayLabel,
   EMPTY_WEEK,
   localDate,
   longDayLabel,
+  mealSummary,
   pruneSlots,
+  recentRecipeIds,
   removeSlot,
+  setSlotServings,
   slotsAt,
   weekDays,
   weekStart,
@@ -76,6 +80,57 @@ describe('slots', () => {
     const state = { slots: [slot('a', '2026-12-08', 'midi', 'curry', 2), slot('b', '2026-12-08', 'midi', 'inconnue', 2)] }
     expect(slotsAt(state, '2026-12-08', 'midi', recipes({ ...CURRY, deletedAt: '2026-12-02T10:00:00.000Z' }))).toEqual([])
     expect(slotsAt(state, '2026-12-08', 'midi', recipes(CURRY)).map((x) => x.recipe.id)).toEqual(['curry'])
+  })
+})
+
+describe('meals', () => {
+  const r = (id: string, tags: string[], deletedAt?: string): Recipe => ({ ...CURRY, id, name: id, tags, deletedAt })
+
+  it('orders a meal: apéro, entrée, plat, dessert, then untyped, else by adding order', () => {
+    const list = recipes(r('d', ['Dessert']), r('p', ['Plat']), r('x', []), r('e', ['Entrée']), r('a', ['Apéro']), r('p2', ['Plat']))
+    const state = { slots: ['d', 'p', 'x', 'e', 'a', 'p2'].map((id, i) => slot(`s${i}`, '2026-12-09', 'soir', id, 2)) }
+    expect(slotsAt(state, '2026-12-09', 'soir', list).map((i) => i.recipe.id)).toEqual(['a', 'e', 'p', 'p2', 'd', 'x'])
+  })
+
+  it('reads the course of a recipe', () => {
+    expect(courseOf(r('a', ['Végé', 'Dessert']))).toBe('Dessert')
+    expect(courseOf(r('b', ['Apéro', 'Entrée']))).toBe('Apéro')
+    expect(courseOf(r('c', ['Végé']))).toBeNull()
+  })
+
+  it('changes the servings of a slot and bumps its time', () => {
+    const next = setSlotServings({ slots: [slot('s1', '2026-12-09', 'soir', 'curry', 2)] }, 's1', 5, NOW)
+    expect(next.slots[0].servings).toBe(5)
+    expect(next.slots[0].updatedAt > '2026-12-01T10:00:00.000Z').toBe(true)
+    expect(setSlotServings(next, 's1', 40, NOW).slots[0].servings).toBe(12)
+    expect(setSlotServings(next, 's1', 0, NOW).slots[0].servings).toBe(1)
+  })
+
+  it('lists recently planned recipes, newest first, distinct, without deleted recipes', () => {
+    const list = recipes(r('a', ['Plat']), r('b', ['Plat']), r('gone', ['Plat'], '2026-12-05T00:00:00.000Z'))
+    const s = (id: string, recipeId: string, at: string, deletedAt?: string): PlannedSlot => ({
+      ...slot(id, '2026-12-09', 'soir', recipeId, 2),
+      updatedAt: at,
+      deletedAt,
+    })
+    const state = {
+      slots: [
+        s('1', 'a', '2026-12-01T00:00:00.000Z'),
+        s('2', 'gone', '2026-12-04T00:00:00.000Z'),
+        s('3', 'b', '2026-12-02T00:00:00.000Z', '2026-12-02T00:00:00.000Z'),
+        s('4', 'a', '2026-12-03T00:00:00.000Z'),
+      ],
+    }
+    expect(recentRecipeIds(state, list)).toEqual(['a', 'b'])
+    expect(recentRecipeIds(state, list, 1)).toEqual(['a'])
+  })
+
+  it('sums up a meal by its main dish', () => {
+    expect(mealSummary([])).toBeNull()
+    expect(
+      mealSummary([{ recipe: r('Salade', ['Entrée']) }, { recipe: r('Carbonara', ['Plat']) }, { recipe: r('Fruits', ['Dessert']) }]),
+    ).toEqual({ name: 'Carbonara', more: 2 })
+    expect(mealSummary([{ recipe: r('Salade', ['Entrée']) }])).toEqual({ name: 'Salade', more: 0 })
   })
 })
 
