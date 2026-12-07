@@ -6,6 +6,8 @@ import { ServingsStepper } from '../components/ServingsStepper'
 import { StatusBadge } from '../components/StatusBadge'
 import { useRecipe } from '../data/recipes'
 import { addToShopping } from '../data/shopping'
+import { SPACE_PATH } from '../domain/labels'
+import { useBack } from '../hooks/useBack'
 import { partsQuery, readServings } from '../domain/servings'
 import { scaleStepText } from '../domain/stepText'
 import { formatDuration, totalMinutes } from '../domain/time'
@@ -42,6 +44,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const servings = readServings(params.get('parts'), recipe.servings)
   const setServings = (n: number) => setParams(partsQuery(n, recipe.servings), { replace: true })
   const [added, setAdded] = useState<number | null>(null)
+  const back = useBack(SPACE_PATH[recipe.status])
   const factor = servings / Math.max(1, recipe.servings)
 
   return (
@@ -51,11 +54,11 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
         <div className="recipe-detail__status">
           <StatusBadge status={recipe.status} />
         </div>
-        <Link to="/" className="round-button recipe-detail__back" aria-label="Retour aux recettes">
+        <button type="button" onClick={back} className="round-button recipe-detail__back" aria-label="Retour">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
-        </Link>
+        </button>
         <Link to={`/recette/${recipe.id}/modifier`} className="round-button recipe-detail__edit" aria-label="Modifier la recette">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M4 20h4L19 9l-4-4L4 16z" />

@@ -7,9 +7,10 @@ import { NumberField } from '../components/form/NumberField'
 import { PhotoField } from '../components/form/PhotoField'
 import { StepsEditor } from '../components/form/StepsEditor'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../domain/servings'
+import { useBack } from '../hooks/useBack'
 import { db } from '../data/db'
 import { createEmptyRecipe, deleteRecipe, saveRecipe, useRecipe, useRecipes, type RecipeDraft } from '../data/recipes'
-import { STATUS_LABELS } from '../domain/labels'
+import { SPACE_PATH, STATUS_LABELS } from '../domain/labels'
 import { EQUIPMENT_PRESETS, TAG_PRESETS, mergeSuggestions } from '../domain/presets'
 import type { Food, IngredientLine, Status } from '../domain/types'
 import { useFoods } from '../hooks/useFoods'
@@ -61,7 +62,7 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
   const setIngredient = (i: number, line: IngredientLine) => set('ingredients', draft.ingredients.map((l, k) => (k === i ? line : l)))
   const addIngredient = (line: Omit<IngredientLine, 'id'>) => set('ingredients', [...draft.ingredients, { id: crypto.randomUUID(), ...line }])
 
-  const backTo = isNew ? '/' : `/recette/${draft.id}`
+  const back = useBack(isNew ? SPACE_PATH[draft.status] : `/recette/${draft.id}`)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -89,7 +90,9 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
         ingredients: draft.ingredients.filter((l) => l.label.trim() !== '').map((l) => ({ ...l, label: l.label.trim() })),
         steps: draft.steps.filter((s) => s.text.trim() !== '').map((s) => ({ ...s, text: s.text.trim() })),
       })
-      navigate(`/recette/${draft.id}`, { replace: true })
+      // Une recette existante revient à sa fiche déjà dans l'historique, sans en empiler une autre.
+      if (isNew) navigate(`/recette/${draft.id}`, { replace: true })
+      else back()
     } catch {
       setError('L’enregistrement a échoué. Réessaie.')
       setSaving(false)
@@ -105,7 +108,9 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
   return (
     <form className="recipe-edit" onSubmit={onSubmit} noValidate>
       <header className="recipe-edit__bar">
-        <Link to={backTo}>Annuler</Link>
+        <button type="button" className="recipe-edit__cancel" onClick={back}>
+          Annuler
+        </button>
         <h1>{isNew ? 'Nouvelle recette' : 'Modifier la recette'}</h1>
         <button type="submit" className="button-primary recipe-edit__save" disabled={saving}>
           Enregistrer

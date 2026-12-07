@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
+import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter, useParams } from 'react-router-dom'
 import { CURRY } from '../domain/__fixtures__/curry'
 import { FOODS } from '../domain/__fixtures__/foods'
 import { db } from '../data/db'
@@ -14,11 +14,13 @@ function DetailStub() {
   return <p>Fiche {id}</p>
 }
 
-function renderAt(path: string) {
+function renderAt(path: string | string[]) {
+  const entries = Array.isArray(path) ? path : [path]
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
       <Routes>
         <Route path="/" element={<p>Liste</p>} />
+        <Route path="/catalogue" element={<p>Catalogue</p>} />
         <Route path="/nouvelle" element={<RecipeEdit />} />
         <Route path="/recette/:id" element={<DetailStub />} />
         <Route path="/recette/:id/modifier" element={<RecipeEdit />} />
@@ -132,8 +134,26 @@ describe('RecipeEdit', () => {
     const name = await screen.findByLabelText('Nom')
     await user.clear(name)
     await user.type(name, 'Autre nom')
-    await user.click(screen.getByRole('link', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(await screen.findByText('Fiche curry')).toBeInTheDocument()
     expect((await db.recipes.get('curry'))?.name).toBe(CURRY.name)
+  })
+
+  it('returns to the recipe after editing, without stacking history', async () => {
+    await db.recipes.put(CURRY)
+    const user = userEvent.setup()
+    const router = createMemoryRouter(
+      [
+        { path: '/', element: <p>Liste</p> },
+        { path: '/recette/:id', element: <DetailStub /> },
+        { path: '/recette/:id/modifier', element: <RecipeEdit /> },
+      ],
+      { initialEntries: ['/', '/recette/curry', '/recette/curry/modifier'], initialIndex: 2 },
+    )
+    render(<RouterProvider router={router} />)
+    await user.click(await screen.findByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText('Fiche curry')).toBeInTheDocument()
+    await act(() => router.navigate(-1))
+    expect(await screen.findByText('Liste')).toBeInTheDocument()
   })
 })

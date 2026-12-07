@@ -34,6 +34,10 @@ body:has(.cooking) {
   height: var(--tap);
   border-radius: 50%;
   background: #1f3a2e;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;

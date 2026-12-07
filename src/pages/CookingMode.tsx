@@ -7,6 +7,7 @@ import { scaleStepText } from '../domain/stepText'
 import { formatClock } from '../domain/time'
 import type { Recipe } from '../domain/types'
 import { formatQuantity, scaleQuantity } from '../domain/units'
+import { useBack } from '../hooks/useBack'
 import { useTimers } from '../hooks/useTimers'
 import { useWakeLock } from '../hooks/useWakeLock'
 import './CookingMode.css'
@@ -47,7 +48,8 @@ function CookingView({ recipe }: { recipe: Recipe }) {
   const [params] = useSearchParams()
   const servings = readServings(params.get('parts'), recipe.servings)
   const factor = servings / Math.max(1, recipe.servings)
-  const back = `/recette/${recipe.id}${partsQuery(servings, recipe.servings)}`
+  // La fiche d'où l'on vient est déjà dans l'historique, avec ses parts ; ouvert directement, on la recrée.
+  const leave = useBack(`/recette/${recipe.id}${partsQuery(servings, recipe.servings)}`)
   const [index, setIndex] = useState(0)
   const [message, setMessage] = useState('')
   const durations = useMemo(() => recipe.steps.map((s) => s.timerSec), [recipe.steps])
@@ -65,11 +67,11 @@ function CookingView({ recipe }: { recipe: Recipe }) {
   return (
     <main className="cooking">
       <div className="cooking__top">
-        <Link to={back} className="cooking__close" aria-label="Quitter le mode cuisine">
+        <button type="button" onClick={leave} className="cooking__close" aria-label="Quitter le mode cuisine">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
-        </Link>
+        </button>
         {wakeLock && <span className="cooking__awake">Écran maintenu allumé</span>}
       </div>
 
@@ -145,9 +147,9 @@ function CookingView({ recipe }: { recipe: Recipe }) {
           Précédente
         </button>
         {isLast ? (
-          <Link to={back} className="cooking__primary">
+          <button type="button" onClick={leave} className="cooking__primary">
             Terminer
-          </Link>
+          </button>
         ) : (
           <button type="button" className="cooking__primary" onClick={() => setIndex(index + 1)}>
             Suivante

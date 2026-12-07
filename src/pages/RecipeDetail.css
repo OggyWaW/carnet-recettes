@@ -53,6 +53,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Le retour est un bouton : pas de bordure ni de police du navigateur. */
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
 
 .recipe-detail__back {

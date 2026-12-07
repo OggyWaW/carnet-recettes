@@ -15,9 +15,18 @@
   background: var(--color-bg);
 }
 
-.recipe-edit__bar a {
+.recipe-edit__bar a,
+.recipe-edit__cancel {
   padding: 10px 4px;
   font-size: 15px;
+}
+
+.recipe-edit__cancel {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .recipe-edit__bar h1 {

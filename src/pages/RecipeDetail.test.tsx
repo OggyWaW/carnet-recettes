@@ -93,6 +93,21 @@ describe('RecipeDetail', () => {
     expect(await screen.findByTestId('servings')).toHaveTextContent('5')
   })
 
+  it('goes back to the list of its space when opened directly', async () => {
+    await db.recipes.put({ ...CURRY, status: 'a-tester' })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/recette/curry']}>
+        <Routes>
+          <Route path="/catalogue" element={<p>Catalogue</p>} />
+          <Route path="/recette/:id" element={<RecipeDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Retour' }))
+    expect(screen.getByText('Catalogue')).toBeInTheDocument()
+  })
+
   it('keeps servings between 1 and 12', async () => {
     await db.recipes.put({ ...CURRY, servings: 1 })
     renderDetail()

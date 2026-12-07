@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from 'react-router-dom'
 import { CURRY } from '../domain/__fixtures__/curry'
 import { db } from '../data/db'
 import { CookingMode } from './CookingMode'
@@ -78,8 +78,27 @@ describe('CookingMode', () => {
     for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Suivante' }))
     expect(screen.getByText('Étape 5 sur 5')).toBeInTheDocument()
     expect(screen.queryByTestId('clock')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Terminer' }))
+    await user.click(screen.getByRole('button', { name: 'Terminer' }))
     expect(await screen.findByText('Fiche')).toBeInTheDocument()
+  })
+
+  it('Terminer goes back to the recipe without stacking history', async () => {
+    const user = userEvent.setup()
+    const router = createMemoryRouter(
+      [
+        { path: '/', element: <p>Liste</p> },
+        { path: '/recette/:id', element: <p>Fiche</p> },
+        { path: '/recette/:id/cuisine', element: <CookingMode /> },
+      ],
+      { initialEntries: ['/', '/recette/curry', '/recette/curry/cuisine'], initialIndex: 2 },
+    )
+    render(<RouterProvider router={router} />)
+    await screen.findByText('Étape 1 sur 5')
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Suivante' }))
+    await user.click(screen.getByRole('button', { name: 'Terminer' }))
+    expect(await screen.findByText('Fiche')).toBeInTheDocument()
+    await act(() => router.navigate(-1))
+    expect(await screen.findByText('Liste')).toBeInTheDocument()
   })
 
   it('invites to add steps when there are none', async () => {
