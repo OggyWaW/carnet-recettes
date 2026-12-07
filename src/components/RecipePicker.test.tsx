@@ -57,6 +57,8 @@ describe('RecipePicker', () => {
     ])
     expect(within(picker).getByRole('button', { name: TARTE.name })).toHaveAttribute('aria-pressed', 'true')
 
+    // Passé le délai du double appui, retoucher la carte retire le plat.
+    await new Promise((r) => setTimeout(r, 450))
     await user.click(within(picker).getByRole('button', { name: TARTE.name }))
     await waitFor(async () => expect((await live()).map((s) => s.recipeId)).toEqual(['curry']))
     expect(within(picker).getByRole('status')).toHaveTextContent('1 plat ajouté')

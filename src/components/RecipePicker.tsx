@@ -17,7 +17,10 @@ const SPACES: { status: Status; label: string }[] = [
   { status: 'a-tester', label: 'Catalogue' },
 ]
 
-const byName = (a: Recipe, b: Recipe) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
+/** Délai pendant lequel un nouvel appui sur la même carte est ignoré. */
+const DOUBLE_TAP_MS = 400
+
+const byName =(a: Recipe, b: Recipe) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
 
 function meta(recipe: Recipe, foods: Map<string, Food> | undefined): string {
   const nutrition = foods ? computeNutrition(recipe, foods) : undefined
@@ -35,6 +38,7 @@ export function RecipePicker({ date, meal, onClose }: { date: string; meal: Meal
   const [tag, setTag] = useState<string | null>('Plat')
   // Recettes ajoutées pendant cette ouverture, dans l'ordre : id de recette → id du créneau.
   const [added, setAdded] = useState<[string, string][]>([])
+  const addedRef = useRef(new Map<string, string>())
   // Garde synchrone : un double appui rapide ne crée qu'un créneau.
   const busy = useRef(new Set<string>())
   // Récentes figées à l'ouverture : la rangée ne bouge pas pendant qu'on ajoute.
@@ -60,16 +64,19 @@ export function RecipePicker({ date, meal, onClose }: { date: string; meal: Meal
     if (busy.current.has(recipe.id)) return
     busy.current.add(recipe.id)
     try {
-      const slotId = addedIds.get(recipe.id)
+      // Lu dans la référence, pas dans le rendu : un appui juste après une écriture voit son résultat.
+      const slotId = addedRef.current.get(recipe.id)
       if (slotId) {
         await unplan(slotId)
-        setAdded((list) => list.filter(([id]) => id !== recipe.id))
+        addedRef.current.delete(recipe.id)
       } else {
         const id = await planRecipe({ date, meal, recipeId: recipe.id, servings: recipe.servings })
-        setAdded((list) => [...list, [recipe.id, id]])
+        addedRef.current.set(recipe.id, id)
       }
+      setAdded([...addedRef.current])
     } finally {
-      busy.current.delete(recipe.id)
+      // Un second appui dans la foulée est un double appui, pas un retrait : il est ignoré.
+      setTimeout(() => busy.current.delete(recipe.id), DOUBLE_TAP_MS)
     }
   }
 
