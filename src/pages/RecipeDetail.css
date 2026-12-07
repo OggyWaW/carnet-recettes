@@ -94,6 +94,36 @@
   color: var(--color-muted);
 }
 
+.recipe-detail__source {
+  align-self: flex-start;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink);
+  text-decoration: underline;
+}
+
+/* Recette du catalogue : la garder est l'action principale, la retirer reste discrète. */
+.recipe-detail__catalogue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.recipe-detail__catalogue .button-primary {
+  align-self: stretch;
+}
+
+.recipe-detail__kept {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-approved-ink);
+}
+
+.recipe-detail__to-catalogue {
+  align-self: flex-start;
+}
+
 /* Chiffres clés : pastilles blanches, chiffres bordeaux. */
 .recipe-detail__times {
   display: grid;

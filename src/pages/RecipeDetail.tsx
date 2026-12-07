@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { MacroPanel } from '../components/MacroPanel'
 import { RecipeTile } from '../components/RecipeTile'
 import { ServingsStepper } from '../components/ServingsStepper'
 import { StatusBadge } from '../components/StatusBadge'
-import { useRecipe } from '../data/recipes'
+import { deleteRecipe, setRecipeStatus, useRecipe } from '../data/recipes'
 import { addToShopping } from '../data/shopping'
 import { SPACE_PATH } from '../domain/labels'
 import { useBack } from '../hooks/useBack'
@@ -45,15 +45,28 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const setServings = (n: number) => setParams(partsQuery(n, recipe.servings), { replace: true })
   const [added, setAdded] = useState<number | null>(null)
   const back = useBack(SPACE_PATH[recipe.status])
+  const navigate = useNavigate()
+  const inCatalogue = recipe.status === 'a-tester'
+  const [kept, setKept] = useState(false)
+  const [confirmRemove, setConfirmRemove] = useState(false)
+  // Seuls les liens web s'ouvrent : un lien « javascript: » saisi par erreur n'est pas cliquable.
+  const sourceUrl = recipe.sourceUrl && /^https?:\/\//i.test(recipe.sourceUrl) ? recipe.sourceUrl : undefined
+
+  async function onRemove() {
+    await deleteRecipe(recipe.id)
+    navigate(SPACE_PATH['a-tester'], { replace: true })
+  }
   const factor = servings / Math.max(1, recipe.servings)
 
   return (
     <main className="recipe-detail">
       <div className="recipe-detail__hero" data-testid="hero">
         {photoUrl ? <img src={photoUrl} alt={`Photo : ${recipe.name}`} /> : <RecipeTile id={recipe.id} name={recipe.name} />}
-        <div className="recipe-detail__status">
-          <StatusBadge status={recipe.status} />
-        </div>
+        {inCatalogue && (
+          <div className="recipe-detail__status">
+            <StatusBadge status={recipe.status} />
+          </div>
+        )}
         <button type="button" onClick={back} className="round-button recipe-detail__back" aria-label="Retour">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
@@ -70,7 +83,42 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
         <header className="recipe-detail__title">
           <h1>{recipe.name}</h1>
           {recipe.remarks && <p className="recipe-detail__remarks">Remarque : {recipe.remarks}</p>}
+          {sourceUrl && (
+            <a className="recipe-detail__source" href={sourceUrl} target="_blank" rel="noreferrer">
+              Voir la recette d’origine
+            </a>
+          )}
         </header>
+
+        {inCatalogue && (
+          <section className="recipe-detail__catalogue" aria-label="Recette du catalogue">
+            <button type="button" className="button-primary" onClick={() => setRecipeStatus(recipe.id, 'approuvee').then(() => setKept(true))}>
+              Je l’ai testée, je la garde
+            </button>
+            {confirmRemove ? (
+              <div className="recipe-edit__confirm" role="alertdialog" aria-label="Confirmer le retrait">
+                <p>Retirer « {recipe.name} » du catalogue ?</p>
+                <div>
+                  <button type="button" className="button-danger" onClick={onRemove}>
+                    Oui, retirer
+                  </button>
+                  <button type="button" className="button-secondary" onClick={() => setConfirmRemove(false)}>
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="button-link" onClick={() => setConfirmRemove(true)}>
+                Retirer du catalogue
+              </button>
+            )}
+          </section>
+        )}
+        {kept && (
+          <p role="status" className="recipe-detail__kept">
+            Ajoutée à Mes recettes
+          </p>
+        )}
 
         <dl className="recipe-detail__times">
           <div>
@@ -147,6 +195,12 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
             </ol>
           )}
         </section>
+
+        {!inCatalogue && (
+          <button type="button" className="button-link recipe-detail__to-catalogue" onClick={() => setRecipeStatus(recipe.id, 'a-tester')}>
+            Remettre dans le catalogue
+          </button>
+        )}
       </div>
 
       <div className="recipe-detail__actions">

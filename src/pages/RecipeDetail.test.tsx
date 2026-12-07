@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from 'react-router-dom'
 import { CURRY } from '../domain/__fixtures__/curry'
@@ -106,6 +106,64 @@ describe('RecipeDetail', () => {
     )
     await user.click(await screen.findByRole('button', { name: 'Retour' }))
     expect(screen.getByText('Catalogue')).toBeInTheDocument()
+  })
+
+  it('marks catalogue recipes and keeps them in one tap', async () => {
+    await db.recipes.put({ ...CURRY, status: 'a-tester' })
+    const user = userEvent.setup()
+    renderDetail()
+    expect(await screen.findByText('Catalogue')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Je l’ai testée, je la garde' }))
+
+    expect(await screen.findByText('Ajoutée à Mes recettes')).toBeInTheDocument()
+    expect((await db.recipes.get('curry'))?.status).toBe('approuvee')
+    expect(screen.queryByText('Catalogue')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Je l’ai testée, je la garde' })).not.toBeInTheDocument()
+  })
+
+  it('removes a catalogue recipe after confirmation', async () => {
+    await db.recipes.put({ ...CURRY, status: 'a-tester' })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/recette/curry']}>
+        <Routes>
+          <Route path="/catalogue" element={<p>Liste du catalogue</p>} />
+          <Route path="/recette/:id" element={<RecipeDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Retirer du catalogue' }))
+    expect((await db.recipes.get('curry'))?.deletedAt).toBeUndefined()
+    await user.click(screen.getByRole('button', { name: 'Oui, retirer' }))
+
+    expect(await screen.findByText('Liste du catalogue')).toBeInTheDocument()
+    expect((await db.recipes.get('curry'))?.deletedAt).toBeDefined()
+  })
+
+  it('puts a validated recipe back in the catalogue', async () => {
+    await db.recipes.put(CURRY)
+    const user = userEvent.setup()
+    renderDetail()
+    await screen.findByRole('heading', { level: 1, name: CURRY.name })
+    expect(screen.queryByText('Catalogue')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remettre dans le catalogue' }))
+    await waitFor(async () => expect((await db.recipes.get('curry'))?.status).toBe('a-tester'))
+    expect(await screen.findByText('Catalogue')).toBeInTheDocument()
+  })
+
+  it('links to the original recipe when there is one', async () => {
+    await db.recipes.put({ ...CURRY, sourceUrl: 'https://exemple.fr/c' })
+    const { unmount } = renderDetail()
+    const link = await screen.findByRole('link', { name: 'Voir la recette d’origine' })
+    expect(link).toHaveAttribute('href', 'https://exemple.fr/c')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noreferrer')
+    unmount()
+
+    await db.recipes.put({ ...CURRY, sourceUrl: 'javascript:alert(1)' })
+    renderDetail()
+    await screen.findByRole('heading', { level: 1, name: CURRY.name })
+    expect(screen.queryByRole('link', { name: 'Voir la recette d’origine' })).not.toBeInTheDocument()
   })
 
   it('keeps servings between 1 and 12', async () => {
