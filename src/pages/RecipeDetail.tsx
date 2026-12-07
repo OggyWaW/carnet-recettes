@@ -20,6 +20,24 @@ import { useFoods } from '../hooks/useFoods'
 import { usePhotoUrl } from '../hooks/usePhotoUrl'
 import './RecipeDetail.css'
 
+/** Remplace chaque adresse web du texte par un lien court (le nom du site). */
+function withShortLinks(text: string) {
+  return text.split(/(https?:\/\/[^\s)]+)/).map((part, i) => {
+    if (i % 2 === 0) return part
+    let host = part
+    try {
+      host = new URL(part).hostname
+    } catch {
+      return part
+    }
+    return (
+      <a key={i} href={part} target="_blank" rel="noreferrer">
+        {host}
+      </a>
+    )
+  })
+}
+
 export function RecipeDetail() {
   const { id } = useParams()
   const recipe = useRecipe(id)
@@ -94,7 +112,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
       <div className="recipe-detail__content">
         <header className="recipe-detail__title">
           <h1>{recipe.name}</h1>
-          {recipe.remarks && <p className="recipe-detail__remarks">Remarque : {recipe.remarks}</p>}
+          {recipe.remarks && <p className="recipe-detail__remarks">Remarque : {withShortLinks(recipe.remarks)}</p>}
           {sourceUrl && (
             <a className="recipe-detail__source" href={sourceUrl} target="_blank" rel="noreferrer">
               Voir la recette d’origine

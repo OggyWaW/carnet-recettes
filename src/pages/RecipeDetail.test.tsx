@@ -230,6 +230,18 @@ describe('RecipeDetail', () => {
     expect(screen.queryByRole('link', { name: 'Voir la recette d’origine' })).not.toBeInTheDocument()
   })
 
+  it('shows links in remarks as short links that do not widen the page', async () => {
+    const url = 'https://commons.wikimedia.org/wiki/File:Tarte_aux_pommes_tres_tres_longue.jpg'
+    await db.recipes.put({ ...CURRY, remarks: `Photo : Jean, CC BY-SA 4.0, via Wikimedia Commons (${url})` })
+    renderDetail()
+    const link = await screen.findByRole('link', { name: 'commons.wikimedia.org' })
+    expect(link).toHaveAttribute('href', url)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noreferrer')
+    expect(screen.queryByText(new RegExp(url))).not.toBeInTheDocument()
+    expect(link.closest('p')).toHaveTextContent('via Wikimedia Commons (commons.wikimedia.org)')
+  })
+
   it('keeps servings between 1 and 12', async () => {
     await db.recipes.put({ ...CURRY, servings: 1 })
     renderDetail()

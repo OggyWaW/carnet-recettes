@@ -92,6 +92,13 @@
   margin: 0;
   font-size: 15px;
   color: var(--color-muted);
+  /* Un mot ou une adresse trop longs ne doivent jamais élargir la page. */
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.recipe-detail__remarks a {
+  color: inherit;
 }
 
 .recipe-detail__source {
