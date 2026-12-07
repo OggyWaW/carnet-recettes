@@ -44,6 +44,11 @@ describe('RecipeList', () => {
     expect(screen.getByRole('link', { name: 'Ajouter une recette' })).toHaveAttribute('href', '/nouvelle?dans=a-tester')
   })
 
+  it.each(['approuvee', 'a-tester'] as const)('opens the fridge from the %s list, even empty', async (status) => {
+    renderList(status)
+    expect(await screen.findByRole('link', { name: 'Frigo' })).toHaveAttribute('href', '/frigo')
+  })
+
   it('shows only the recipes of its space', async () => {
     await db.recipes.bulkPut([CURRY, COOKIES])
     const { unmount } = renderList('approuvee')

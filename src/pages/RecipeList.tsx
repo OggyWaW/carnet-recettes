@@ -34,8 +34,14 @@ export function RecipeList({ status }: { status: Status }) {
 
   return (
     <main className="page recipe-list">
-      <header className="recipe-list__head">
-        <h1 className="page-title">{STATUS_LABELS[status]}</h1>
+      <div className="recipe-list__bar">
+        <Link to="/frigo" className="recipe-list__fridge">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+            <path d="M6 10h12M9 5.5v2M9 13v3" />
+          </svg>
+          Frigo
+        </Link>
         <div className="recipe-list__head-side">
           {recipes.length > 0 && <span className="recipe-list__count">{recipes.length} recette{recipes.length > 1 ? 's' : ''}</span>}
           <Link to="/reglages" className="recipe-list__settings" aria-label="Réglages">
@@ -45,7 +51,8 @@ export function RecipeList({ status }: { status: Status }) {
             </svg>
           </Link>
         </div>
-      </header>
+      </div>
+      <h1 className="page-title">{STATUS_LABELS[status]}</h1>
 
       {recipes.length === 0 ? (
         <div className="recipe-list__empty">

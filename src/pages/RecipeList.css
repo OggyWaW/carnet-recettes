@@ -4,11 +4,27 @@
   gap: 14px;
 }
 
-.recipe-list__head {
+/* Ligne du haut : Frigo à gauche, compteur et Réglages à droite ; le titre passe dessous. */
+.recipe-list__bar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
+  margin-bottom: -6px;
+}
+
+.recipe-list__fridge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 700;
+  font-size: 15px;
 }
 
 .recipe-list__head-side {

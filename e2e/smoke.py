@@ -122,6 +122,14 @@ def run(page: Page) -> None:
     page.get_by_role("link", name="Catalogue").click()
     expect(page.get_by_text("Le catalogue est vide.", exact=False)).to_be_visible()
 
+    # Frigo : l'œuf de la recette créée la fait sortir dans « Dans mes recettes ».
+    page.get_by_role("link", name="Frigo").click()
+    page.get_by_role("combobox", name="Ajouter un aliment").fill("oeuf")
+    page.get_by_role("option").first.click()
+    expect(page.get_by_role("region", name="Dans mes recettes").get_by_text(NAME)).to_be_visible()
+    page.get_by_role("button", name="Retour").click()
+    expect(page.get_by_role("heading", name="Catalogue")).to_be_visible()
+
     page.goto(BASE + "#/courses")
     expect(page.get_by_role("link", name=NAME)).to_be_visible()
     expect(page.get_by_role("checkbox", name=re.compile(r"^(Œ|Oe)uf"))).to_be_visible()
