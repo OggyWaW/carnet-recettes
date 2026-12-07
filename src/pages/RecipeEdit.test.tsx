@@ -5,6 +5,7 @@ import { CURRY } from '../domain/__fixtures__/curry'
 import { FOODS } from '../domain/__fixtures__/foods'
 import { db } from '../data/db'
 import { resetFoodsCache } from '../data/foods'
+import { setHistoryIndex } from '../test/history'
 import { RecipeEdit } from './RecipeEdit'
 
 const rows = FOODS.map((f) => [f.code, f.name, f.group, f.kcal, f.protein, f.carbs, f.fat])
@@ -20,7 +21,7 @@ function renderAt(path: string | string[]) {
     <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
       <Routes>
         <Route path="/" element={<p>Liste</p>} />
-        <Route path="/catalogue" element={<p>Catalogue</p>} />
+        <Route path="/catalogue" element={<p>Liste du catalogue</p>} />
         <Route path="/nouvelle" element={<RecipeEdit />} />
         <Route path="/recette/:id" element={<DetailStub />} />
         <Route path="/recette/:id/modifier" element={<RecipeEdit />} />
@@ -42,7 +43,10 @@ describe('RecipeEdit', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => rows }))
   })
 
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    setHistoryIndex(0)
+  })
 
   it('refuses to save without a name', async () => {
     const user = userEvent.setup()
@@ -116,7 +120,7 @@ describe('RecipeEdit', () => {
 
   it.each([
     ['approuvee', 'Liste'],
-    ['a-tester', 'Catalogue'],
+    ['a-tester', 'Liste du catalogue'],
   ] as const)('deletes after confirmation and returns to the list of its space (%s)', async (status, page) => {
     await db.recipes.put({ ...CURRY, status })
     const user = userEvent.setup()
@@ -155,6 +159,16 @@ describe('RecipeEdit', () => {
     expect((await onlyRecipe()).sourceUrl).toBe('https://exemple.fr/r')
   })
 
+  it('adds https:// to a link typed without it', async () => {
+    await db.recipes.put(CURRY)
+    const user = userEvent.setup()
+    renderAt('/recette/curry/modifier')
+    await user.type(await screen.findByLabelText('Lien de la recette d’origine'), 'www.marmiton.org/r')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText('Fiche curry')
+    expect((await onlyRecipe()).sourceUrl).toBe('https://www.marmiton.org/r')
+  })
+
   it('stores no link when the field is blank', async () => {
     await db.recipes.put({ ...CURRY, sourceUrl: 'https://exemple.fr/r' })
     const user = userEvent.setup()
@@ -190,6 +204,7 @@ describe('RecipeEdit', () => {
       ],
       { initialEntries: ['/', '/recette/curry', '/recette/curry/modifier'], initialIndex: 2 },
     )
+    setHistoryIndex(2)
     render(<RouterProvider router={router} />)
     await user.click(await screen.findByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText('Fiche curry')).toBeInTheDocument()

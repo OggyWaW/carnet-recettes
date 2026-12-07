@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from 'react-router-dom'
 import { CURRY } from '../domain/__fixtures__/curry'
 import { db } from '../data/db'
+import { setHistoryIndex } from '../test/history'
 import { CookingMode } from './CookingMode'
 
 function renderCooking(id = 'curry') {
@@ -22,7 +23,10 @@ describe('CookingMode', () => {
     await db.recipes.put(CURRY)
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    setHistoryIndex(0)
+  })
 
   it('scales step quantities and ingredients to the chosen servings', async () => {
     await db.recipes.put({ ...CURRY, steps: [{ id: 's', text: 'Verser le riz ({200 g}).' }] })
@@ -92,6 +96,7 @@ describe('CookingMode', () => {
       ],
       { initialEntries: ['/', '/recette/curry', '/recette/curry/cuisine'], initialIndex: 2 },
     )
+    setHistoryIndex(2)
     render(<RouterProvider router={router} />)
     await screen.findByText('Étape 1 sur 5')
     for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Suivante' }))

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { MacroPanel } from '../components/MacroPanel'
 import { RecipeTile } from '../components/RecipeTile'
 import { ServingsStepper } from '../components/ServingsStepper'
 import { StatusBadge } from '../components/StatusBadge'
+import { db } from '../data/db'
 import { deleteRecipe, setRecipeStatus, useRecipe } from '../data/recipes'
 import { addToShopping } from '../data/shopping'
 import { SPACE_PATH } from '../domain/labels'
@@ -45,7 +46,6 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const setServings = (n: number) => setParams(partsQuery(n, recipe.servings), { replace: true })
   const [added, setAdded] = useState<number | null>(null)
   const back = useBack(SPACE_PATH[recipe.status])
-  const navigate = useNavigate()
   const inCatalogue = recipe.status === 'a-tester'
   const [kept, setKept] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -54,7 +54,9 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
 
   async function onRemove() {
     await deleteRecipe(recipe.id)
-    navigate(SPACE_PATH['a-tester'], { replace: true })
+    if (recipe.photoId) await db.photos.delete(recipe.photoId)
+    // L'écran précédent est en général le Catalogue : on y revient sans l'empiler une seconde fois.
+    back()
   }
   const factor = servings / Math.max(1, recipe.servings)
 
@@ -114,7 +116,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
             )}
           </section>
         )}
-        {kept && (
+        {kept && !inCatalogue && (
           <p role="status" className="recipe-detail__kept">
             Ajoutée à Mes recettes
           </p>

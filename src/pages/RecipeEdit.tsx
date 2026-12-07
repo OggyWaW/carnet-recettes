@@ -41,7 +41,14 @@ export function RecipeEdit() {
 /** Libellé court tiré du nom Ciqual : « Épinard, cru » → « Épinard ». */
 const shortLabel = (food: Food) => food.name.split(',')[0].trim()
 
-const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)))
+/** Lien saisi sans « https:// » (www.marmiton.org/…) : on l'ajoute, sinon la fiche ne l'afficherait pas. */
+function cleanUrl(url: string | undefined): string | undefined {
+  const trimmed = url?.trim()
+  if (!trimmed) return undefined
+  return /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`
+}
+
+const clamp =(n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)))
 
 function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }) {
   const navigate = useNavigate()
@@ -88,7 +95,7 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
         ...draft,
         photoId,
         name: draft.name.trim(),
-        sourceUrl: draft.sourceUrl?.trim() || undefined,
+        sourceUrl: cleanUrl(draft.sourceUrl),
         servings: clamp(draft.servings || MIN_SERVINGS, MIN_SERVINGS, MAX_SERVINGS),
         ingredients: draft.ingredients.filter((l) => l.label.trim() !== '').map((l) => ({ ...l, label: l.label.trim() })),
         steps: draft.steps.filter((s) => s.text.trim() !== '').map((s) => ({ ...s, text: s.text.trim() })),

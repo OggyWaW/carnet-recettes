@@ -99,13 +99,13 @@ describe('RecipeDetail', () => {
     render(
       <MemoryRouter initialEntries={['/recette/curry']}>
         <Routes>
-          <Route path="/catalogue" element={<p>Catalogue</p>} />
+          <Route path="/catalogue" element={<p>Liste du catalogue</p>} />
           <Route path="/recette/:id" element={<RecipeDetail />} />
         </Routes>
       </MemoryRouter>,
     )
     await user.click(await screen.findByRole('button', { name: 'Retour' }))
-    expect(screen.getByText('Catalogue')).toBeInTheDocument()
+    expect(await screen.findByText('Liste du catalogue')).toBeInTheDocument()
   })
 
   it('marks catalogue recipes and keeps them in one tap', async () => {
@@ -119,10 +119,23 @@ describe('RecipeDetail', () => {
     expect((await db.recipes.get('curry'))?.status).toBe('approuvee')
     expect(screen.queryByText('Catalogue')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Je l’ai testée, je la garde' })).not.toBeInTheDocument()
+
+    // Remise au catalogue juste après : le message ne doit plus mentir.
+    await user.click(screen.getByRole('button', { name: 'Remettre dans le catalogue' }))
+    expect(await screen.findByText('Catalogue')).toBeInTheDocument()
+    expect(screen.queryByText('Ajoutée à Mes recettes')).not.toBeInTheDocument()
   })
 
-  it('removes a catalogue recipe after confirmation', async () => {
-    await db.recipes.put({ ...CURRY, status: 'a-tester' })
+  it('removes a catalogue recipe and its photo after confirmation', async () => {
+    await db.recipes.put({ ...CURRY, status: 'a-tester', photoId: 'p1' })
+    await db.photos.put({ id: 'p1', blob: new Blob(['x']), synced: true })
+    // La base de test ne restitue pas un vrai Blob : l'aperçu de la photo est simulé.
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:photo')
+    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    onTestFinished(() => {
+      createUrl.mockRestore()
+      revokeUrl.mockRestore()
+    })
     const user = userEvent.setup()
     render(
       <MemoryRouter initialEntries={['/recette/curry']}>
@@ -138,6 +151,7 @@ describe('RecipeDetail', () => {
 
     expect(await screen.findByText('Liste du catalogue')).toBeInTheDocument()
     expect((await db.recipes.get('curry'))?.deletedAt).toBeDefined()
+    expect(await db.photos.get('p1')).toBeUndefined()
   })
 
   it('puts a validated recipe back in the catalogue', async () => {
