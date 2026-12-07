@@ -20,7 +20,13 @@
   font-weight: 700;
 }
 
-.sync-banner a {
+.sync-banner a,
+.sync-banner__action {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   color: var(--color-primary);
   text-decoration: underline;
   min-height: 32px;

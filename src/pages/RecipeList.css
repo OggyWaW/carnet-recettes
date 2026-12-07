@@ -79,22 +79,39 @@
   background: var(--color-border-soft);
 }
 
-/* Mosaïque : 2 colonnes, la première recette en pleine largeur. */
+/* Mosaïque irrégulière : tailles données par tileSize(), placement dense pour ne pas laisser de trou. */
 .recipe-list__items {
   list-style: none;
   margin: 4px 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 160px;
+  grid-auto-flow: dense;
   gap: 14px 12px;
 }
 
-.recipe-list__items > li:first-child {
-  grid-column: 1 / -1;
+.recipe-list__item--big {
+  grid-column: span 2;
+  grid-row: span 2;
 }
 
-.recipe-list__items > li:first-child .recipe-card {
-  height: 176px;
+.recipe-list__item--wide {
+  grid-column: span 2;
+}
+
+.recipe-list__item--tall {
+  grid-row: span 2;
+}
+
+/* Le nom passe sur 2 lignes au plus dans une petite carte. */
+.recipe-list__item--small .recipe-card__name,
+.recipe-list__item--tall .recipe-card__name {
+  -webkit-line-clamp: 2;
+}
+
+.recipe-list__item--big .recipe-card__name {
+  font-size: 24px;
 }
 
 @media (min-width: 760px) {
@@ -103,17 +120,9 @@
   }
 
   .recipe-list__items {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 200px;
     gap: 18px;
-  }
-
-  .recipe-list__items > li:first-child {
-    grid-column: span 2;
-  }
-
-  .recipe-list__items > li:first-child .recipe-card,
-  .recipe-list__items .recipe-card {
-    height: 230px;
   }
 
   .recipe-list__search {

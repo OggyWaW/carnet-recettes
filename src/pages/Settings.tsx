@@ -10,7 +10,7 @@ function statusText(s: SyncStatus, now: number): string {
     case 'ok':
       return s.lastSync ? `À jour : synchronisé ${syncedAgo(s.lastSync, now)}.` : 'À jour.'
     case 'pending':
-      return 'Synchronisation en attente : pas de réseau. Elle reprendra toute seule.'
+      return 'Synchronisation en attente. Elle reprendra toute seule.'
     case 'auth-required':
       return 'La connexion à OneDrive a expiré. Reconnecte-toi pour reprendre la synchronisation.'
     case 'error':

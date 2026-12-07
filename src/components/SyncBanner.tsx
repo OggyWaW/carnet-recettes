@@ -1,18 +1,39 @@
-import { Link } from 'react-router-dom'
-import { useSyncStatus, type SyncStatus } from '../sync/controller'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { connect, useSyncStatus, type SyncStatus } from '../sync/controller'
 import './SyncBanner.css'
 
 export function SyncBanner() {
-  return <SyncBannerView status={useSyncStatus()} />
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+
+  // Reconnexion directe depuis le clic (sinon la popup est bloquée). Popup bloquée ou annulée : les Réglages expliquent.
+  async function reconnect() {
+    setBusy(true)
+    try {
+      await connect()
+    } catch (e) {
+      console.error(e)
+      navigate('/reglages')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <SyncBannerView status={useSyncStatus()} onReconnect={reconnect} busy={busy} />
 }
 
 /** Bandeau discret : les données locales restent utilisables, seule la synchro attend. */
-export function SyncBannerView({ status }: { status: SyncStatus }) {
+export function SyncBannerView({ status, onReconnect, busy = false }: { status: SyncStatus; onReconnect: () => void; busy?: boolean }) {
   if (status.phase !== 'pending' && status.phase !== 'auth-required' && status.phase !== 'error') return null
   return (
     <div role="status" className="sync-banner">
       <span>Synchronisation en attente</span>
-      {status.phase === 'auth-required' && <Link to="/reglages">Reconnecter OneDrive</Link>}
+      {status.phase === 'auth-required' && (
+        <button type="button" className="sync-banner__action" disabled={busy} onClick={onReconnect}>
+          Reconnecter OneDrive
+        </button>
+      )}
       {status.phase === 'error' && <Link to="/reglages">Voir le détail</Link>}
     </div>
   )

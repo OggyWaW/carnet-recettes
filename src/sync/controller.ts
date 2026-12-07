@@ -7,7 +7,7 @@ import { syncNow } from './sync'
 /**
  * - disabled : app construite sans identifiant Microsoft
  * - signed-out : aucun compte connecté sur cet appareil
- * - pending : hors ligne ou conflit, nouvel essai automatique
+ * - pending : hors ligne, conflit ou erreur passagère, nouvel essai automatique
  * - auth-required : connexion expirée, l'utilisateur doit se reconnecter
  */
 export type SyncPhase = 'disabled' | 'signed-out' | 'syncing' | 'ok' | 'pending' | 'auth-required' | 'error'
@@ -73,7 +73,8 @@ async function run(): Promise<void> {
       set({ phase: 'auth-required' })
     } else {
       set({ phase: 'pending' })
-      if (result === 'conflict-retry') requestSync(RETRY_MS)
+      // Hors ligne, l'événement « online » relance aussi ; ce nouvel essai couvre les erreurs passagères de connexion.
+      requestSync(RETRY_MS)
     }
   } catch (e) {
     set({ phase: 'error', error: e instanceof Error ? e.message : String(e) })

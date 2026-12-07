@@ -5,6 +5,7 @@ import { RecipeCard } from '../components/RecipeCard'
 import { STATUS_LABELS } from '../domain/labels'
 import { useRecipes } from '../data/recipes'
 import { allTags, filterRecipes } from '../domain/filter'
+import { SESSION_SEED, shuffleStable, tileSize } from '../domain/mosaic'
 import type { Status } from '../domain/types'
 import { useFoods } from '../hooks/useFoods'
 import './RecipeList.css'
@@ -85,8 +86,8 @@ export function RecipeList() {
             </div>
           ) : (
             <ul className="recipe-list__items">
-              {visible.map((r) => (
-                <li key={r.id}>
+              {shuffleStable(visible, SESSION_SEED).map((r, i, list) => (
+                <li key={r.id} className={`recipe-list__item--${tileSize(i, list.length)}`}>
                   <RecipeCard recipe={r} foods={foods} />
                 </li>
               ))}

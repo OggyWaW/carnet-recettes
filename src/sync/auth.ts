@@ -49,9 +49,13 @@ let pendingSignIn: Promise<AccountInfo> | undefined
 export function signIn(): Promise<AccountInfo> {
   pendingSignIn ??= (async () => {
     const a = await getApp()
+    const known = await currentAccount()
     // Aucune popup de cette page n'est ouverte : un marqueur restant est périmé.
     sessionStorage.removeItem(MSAL_INTERACTION_KEY)
-    const result = await a.loginPopup({ scopes: SCOPES, prompt: 'select_account' })
+    // Reconnexion : compte présélectionné. Si la session Microsoft est encore ouverte, la popup se ferme seule.
+    const result = await a.loginPopup(
+      known ? { scopes: SCOPES, loginHint: known.username } : { scopes: SCOPES, prompt: 'select_account' },
+    )
     a.setActiveAccount(result.account)
     return result.account
   })().finally(() => {
@@ -68,7 +72,12 @@ export async function signOut(): Promise<void> {
   a.setActiveAccount(null)
 }
 
-/** Jeton sans interaction ; AuthRequiredError si l'utilisateur doit se reconnecter. */
+/**
+ * Jeton sans interaction. MSAL utilise le jeton de rafraîchissement (24 h maximum pour une appli web),
+ * puis tente un renouvellement invisible avec la session Microsoft du navigateur.
+ * AuthRequiredError seulement si Microsoft exige une interaction ; toute autre erreur (délai de l'iframe dépassé
+ * au retour de l'arrière-plan, réseau instable…) est passagère et donne un nouvel essai automatique.
+ */
 export const getToken: TokenProvider = async () => {
   const a = await getApp()
   const account = await currentAccount()
@@ -78,7 +87,7 @@ export const getToken: TokenProvider = async () => {
   } catch (e) {
     if (!navigator.onLine) throw new OfflineError()
     if (e instanceof InteractionRequiredAuthError) throw new AuthRequiredError()
-    // Jeton de rafraîchissement absent ou invalide : seule une reconnexion règle le problème.
-    throw new AuthRequiredError()
+    console.warn('Renouvellement du jeton reporté', e)
+    throw new OfflineError()
   }
 }
