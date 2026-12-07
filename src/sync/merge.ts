@@ -1,0 +1,28 @@
+import type { ShoppingState } from '../domain/shopping'
+import type { Recipe } from '../domain/types'
+
+/**
+ * Fusion « le plus récent gagne », élément par élément.
+ * Une suppression est une version comme une autre : elle gagne si elle est plus récente.
+ * À égalité, la version locale (premier argument) est gardée.
+ */
+function mergeBy<T extends { updatedAt: string }>(local: T[], remote: T[], key: (item: T) => string): T[] {
+  const result = new Map<string, T>()
+  for (const item of remote) result.set(key(item), item)
+  for (const item of local) {
+    const other = result.get(key(item))
+    if (!other || item.updatedAt >= other.updatedAt) result.set(key(item), item)
+  }
+  return [...result.values()]
+}
+
+export function mergeRecipes(local: Recipe[], remote: Recipe[]): Recipe[] {
+  return mergeBy(local, remote, (r) => r.id)
+}
+
+export function mergeShopping(local: ShoppingState, remote: ShoppingState): ShoppingState {
+  return {
+    entries: mergeBy(local.entries, remote.entries, (e) => e.recipeId),
+    checked: mergeBy(local.checked, remote.checked, (c) => c.key),
+  }
+}

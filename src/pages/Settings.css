@@ -1,0 +1,58 @@
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.settings__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 18px;
+}
+
+.settings__card h2 {
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.settings__card p {
+  margin: 0;
+}
+
+.settings__card a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.settings__status {
+  color: var(--color-muted);
+}
+
+.settings__status--ok {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.settings__status--auth-required,
+.settings__status--error,
+.settings__error {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+.settings__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settings__buttons button:disabled,
+.settings__card > button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

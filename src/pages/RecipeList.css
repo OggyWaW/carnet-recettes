@@ -11,6 +11,22 @@
   gap: 12px;
 }
 
+.recipe-list__head-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recipe-list__settings {
+  width: var(--tap);
+  height: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--color-muted);
+}
+
 .recipe-list__count {
   font-size: 14px;
   color: var(--color-muted);

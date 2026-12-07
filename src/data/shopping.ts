@@ -9,6 +9,7 @@ import {
   type ShoppingState,
 } from '../domain/shopping'
 import type { Recipe } from '../domain/types'
+import { notifyLocalChange } from './changes'
 import { db } from './db'
 
 const KEY = 'shopping'
@@ -23,6 +24,7 @@ async function update(change: (s: ShoppingState) => ShoppingState): Promise<void
   await db.transaction('rw', db.meta, async () => {
     await db.meta.put({ key: KEY, value: change(await getShopping()) })
   })
+  notifyLocalChange()
 }
 
 /** Ajoute la recette (ou change ses parts) et décoche ses articles : ils sont à racheter. */

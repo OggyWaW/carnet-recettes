@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { nextTimestamp } from '../domain/clock'
 import type { Recipe } from '../domain/types'
+import { notifyLocalChange } from './changes'
 import { db } from './db'
 
 export type RecipeDraft = Omit<Recipe, 'createdAt' | 'updatedAt'> & Partial<Pick<Recipe, 'createdAt' | 'updatedAt'>>
@@ -27,6 +28,9 @@ export async function saveRecipe(draft: RecipeDraft): Promise<Recipe> {
     }
     await db.recipes.put(recipe)
     return recipe
+  }).then((recipe) => {
+    notifyLocalChange()
+    return recipe
   })
 }
 
@@ -38,6 +42,7 @@ export async function deleteRecipe(id: string): Promise<void> {
     const at = nextTimestamp(existing.updatedAt)
     await db.recipes.put({ ...existing, deletedAt: at, updatedAt: at })
   })
+  notifyLocalChange()
 }
 
 export function createEmptyRecipe(): RecipeDraft {
