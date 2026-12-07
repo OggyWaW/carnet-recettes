@@ -8,8 +8,9 @@ import { PhotoField } from '../components/form/PhotoField'
 import { StepsEditor } from '../components/form/StepsEditor'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../components/ServingsStepper'
 import { db } from '../data/db'
-import { createEmptyRecipe, deleteRecipe, saveRecipe, useRecipe, type RecipeDraft } from '../data/recipes'
+import { createEmptyRecipe, deleteRecipe, saveRecipe, useRecipe, useRecipes, type RecipeDraft } from '../data/recipes'
 import { STATUS_LABELS } from '../domain/labels'
+import { EQUIPMENT_PRESETS, TAG_PRESETS, mergeSuggestions } from '../domain/presets'
 import type { Food, IngredientLine, Status } from '../domain/types'
 import { useFoods } from '../hooks/useFoods'
 import './RecipeEdit.css'
@@ -49,6 +50,12 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [saving, setSaving] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
+  const recipes = useRecipes()
+  const tagSuggestions = useMemo(() => mergeSuggestions(TAG_PRESETS, (recipes ?? []).flatMap((r) => r.tags)), [recipes])
+  const equipmentSuggestions = useMemo(
+    () => mergeSuggestions(EQUIPMENT_PRESETS, (recipes ?? []).flatMap((r) => r.equipment)),
+    [recipes],
+  )
 
   const set = <K extends keyof RecipeDraft>(key: K, value: RecipeDraft[K]) => setDraft((d) => ({ ...d, [key]: value }))
   const setIngredient = (i: number, line: IngredientLine) => set('ingredients', draft.ingredients.map((l, k) => (k === i ? line : l)))
@@ -165,7 +172,13 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
 
         <section className="recipe-edit__section">
           <h2>Matériel</h2>
-          <ListInput label="Ajouter du matériel" placeholder="ex. cocotte" values={draft.equipment} onChange={(v) => set('equipment', v)} />
+          <ListInput
+            label="Ajouter du matériel"
+            placeholder="Autre matériel"
+            values={draft.equipment}
+            onChange={(v) => set('equipment', v)}
+            suggestions={equipmentSuggestions}
+          />
         </section>
 
         <section className="recipe-edit__section">
@@ -175,7 +188,7 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
 
         <section className="recipe-edit__section">
           <h2>Tags</h2>
-          <ListInput label="Ajouter un tag" placeholder="ex. Végé, Dessert" values={draft.tags} onChange={(v) => set('tags', v)} />
+          <ListInput label="Ajouter un tag" placeholder="Autre tag" values={draft.tags} onChange={(v) => set('tags', v)} suggestions={tagSuggestions} />
         </section>
 
         <div className="field">

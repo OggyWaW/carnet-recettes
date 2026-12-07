@@ -1,15 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { syncedAgo } from '../sync/ago'
 import { connect, disconnect, requestSync, useSyncStatus, type SyncStatus } from '../sync/controller'
 import './Settings.css'
 
-const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
-
-function statusText(s: SyncStatus): string {
+function statusText(s: SyncStatus, now: number): string {
   switch (s.phase) {
     case 'syncing':
       return 'Synchronisation en cours…'
     case 'ok':
-      return s.lastSync ? `Synchronisé le ${dateTime.format(new Date(s.lastSync))}.` : 'Synchronisé.'
+      return s.lastSync ? `À jour : synchronisé ${syncedAgo(s.lastSync, now)}.` : 'À jour.'
     case 'pending':
       return 'Synchronisation en attente : pas de réseau. Elle reprendra toute seule.'
     case 'auth-required':
@@ -25,6 +24,13 @@ export function Settings() {
   const status = useSyncStatus()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [now, setNow] = useState(Date.now)
+
+  // Rafraîchit « il y a N min » tant que la page est ouverte. Une synchro plus récente que `now` s'affiche « à l'instant ».
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
 
   async function act(action: () => Promise<void>) {
     setBusy(true)
@@ -68,7 +74,11 @@ export function Settings() {
               Connecté avec <strong>{status.account}</strong>
             </p>
             <p role="status" className={`settings__status settings__status--${status.phase}`}>
-              {statusText(status)}
+              {statusText(status, now)}
+            </p>
+            <p className="settings__hint">
+              Rien à faire : l’app se synchronise toute seule à l’ouverture, quelques secondes après chaque modification et toutes les
+              5 minutes.
             </p>
             <div className="settings__buttons">
               {status.phase === 'auth-required' ? (
@@ -76,7 +86,7 @@ export function Settings() {
                   Se reconnecter
                 </button>
               ) : (
-                <button type="button" className="button-primary" disabled={busy || status.phase === 'syncing'} onClick={() => requestSync()}>
+                <button type="button" className="button-secondary" disabled={busy || status.phase === 'syncing'} onClick={() => requestSync()}>
                   Synchroniser maintenant
                 </button>
               )}

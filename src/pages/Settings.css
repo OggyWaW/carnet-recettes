@@ -33,6 +33,11 @@
   color: var(--color-muted);
 }
 
+.settings__hint {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
 .settings__status--ok {
   color: var(--color-primary);
   font-weight: 700;
