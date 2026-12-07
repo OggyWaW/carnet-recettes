@@ -1,3 +1,4 @@
+/* Mode cuisine : reste sombre pour la lisibilité, en vert très foncé. */
 .cooking {
   min-height: 100vh;
   min-height: 100dvh;
@@ -7,13 +8,13 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  background: var(--color-ink);
-  color: #ffffff;
+  background: #12291f;
+  color: #eef1e6;
 }
 
 /* Le fond sombre couvre toute la page, pas seulement la colonne. */
 body:has(.cooking) {
-  background: var(--color-ink);
+  background: #12291f;
 }
 
 .cooking--message {
@@ -32,7 +33,7 @@ body:has(.cooking) {
   width: var(--tap);
   height: var(--tap);
   border-radius: 50%;
-  background: #2c3b33;
+  background: #1f3a2e;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -40,7 +41,7 @@ body:has(.cooking) {
 
 .cooking__awake {
   font-size: 13px;
-  color: #c9d3cc;
+  color: #b9c6b8;
 }
 
 .cooking__dots {
@@ -52,7 +53,7 @@ body:has(.cooking) {
   flex: 1;
   height: 6px;
   border-radius: 3px;
-  background: #3a4b42;
+  background: #2a4a3b;
 }
 
 .cooking__dots span.is-done {
@@ -67,7 +68,7 @@ body:has(.cooking) {
 
 .cooking__count {
   font-size: 15px;
-  color: #c9d3cc;
+  color: #b9c6b8;
 }
 
 .cooking__text {
@@ -86,8 +87,8 @@ body:has(.cooking) {
   gap: 12px;
   flex-wrap: wrap;
   padding: 18px;
-  border-radius: 22px;
-  background: var(--color-saffron);
+  border-radius: var(--radius-card);
+  background: var(--color-bg);
   color: var(--color-ink);
 }
 
@@ -105,6 +106,7 @@ body:has(.cooking) {
   font-weight: 800;
   font-size: 52px;
   line-height: 1;
+  color: var(--color-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -119,8 +121,9 @@ body:has(.cooking) {
   padding: 0 20px;
   border: 0;
   border-radius: 16px;
-  background: var(--color-ink);
+  background: var(--color-primary);
   color: #ffffff;
+  box-shadow: 0 4px 0 #5c1424;
   font-weight: 700;
   font-size: 16px;
 }
@@ -140,14 +143,14 @@ body:has(.cooking) {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #c9d3cc;
+  color: #b9c6b8;
 }
 
 .cooking__others button {
   min-height: 40px;
   padding: 0 12px;
   border-radius: 12px;
-  border: 1.5px solid var(--color-saffron);
+  border: 2px solid #e4e9d8;
   background: transparent;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
@@ -163,7 +166,7 @@ body:has(.cooking) {
 .cooking__ingredients {
   margin-top: auto;
   font-size: 15px;
-  color: #c9d3cc;
+  color: #b9c6b8;
 }
 
 .cooking__ingredients summary {
@@ -184,7 +187,7 @@ body:has(.cooking) {
   justify-content: space-between;
   gap: 12px;
   padding: 6px 0;
-  border-bottom: 1px solid #2c3b33;
+  border-bottom: 1px solid #1f3a2e;
 }
 
 .cooking__nav {
@@ -207,13 +210,13 @@ body:has(.cooking) {
 .cooking__primary {
   flex: 1.4;
   border: 0;
-  background: var(--color-protein);
-  color: var(--color-ink);
+  background: #b8344f;
+  color: #ffffff;
 }
 
 .cooking__secondary {
   flex: 1;
-  border: 1.5px solid #4d5f55;
+  border: 2px solid #b9c6b8;
   background: transparent;
   color: #ffffff;
 }
