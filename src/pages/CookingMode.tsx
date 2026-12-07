@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useRecipe } from '../data/recipes'
 import { playAlarm } from '../domain/alarm'
+import { partsQuery, readServings } from '../domain/servings'
+import { scaleStepText } from '../domain/stepText'
 import { formatClock } from '../domain/time'
 import type { Recipe } from '../domain/types'
-import { formatQuantity } from '../domain/units'
+import { formatQuantity, scaleQuantity } from '../domain/units'
 import { useTimers } from '../hooks/useTimers'
 import { useWakeLock } from '../hooks/useWakeLock'
 import './CookingMode.css'
@@ -42,6 +44,10 @@ export function CookingMode() {
 
 function CookingView({ recipe }: { recipe: Recipe }) {
   const wakeLock = useWakeLock()
+  const [params] = useSearchParams()
+  const servings = readServings(params.get('parts'), recipe.servings)
+  const factor = servings / Math.max(1, recipe.servings)
+  const back = `/recette/${recipe.id}${partsQuery(servings, recipe.servings)}`
   const [index, setIndex] = useState(0)
   const [message, setMessage] = useState('')
   const durations = useMemo(() => recipe.steps.map((s) => s.timerSec), [recipe.steps])
@@ -59,7 +65,7 @@ function CookingView({ recipe }: { recipe: Recipe }) {
   return (
     <main className="cooking">
       <div className="cooking__top">
-        <Link to={`/recette/${recipe.id}`} className="cooking__close" aria-label="Quitter le mode cuisine">
+        <Link to={back} className="cooking__close" aria-label="Quitter le mode cuisine">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -77,7 +83,7 @@ function CookingView({ recipe }: { recipe: Recipe }) {
         <span className="cooking__count">
           Étape {index + 1} sur {total}
         </span>
-        <p className="cooking__text">{step.text}</p>
+        <p className="cooking__text">{scaleStepText(step.text, factor)}</p>
       </section>
 
       {step.timerSec ? (
@@ -123,12 +129,12 @@ function CookingView({ recipe }: { recipe: Recipe }) {
       </p>
 
       <details className="cooking__ingredients">
-        <summary>Ingrédients ({recipe.servings} parts)</summary>
+        <summary>Ingrédients ({servings} parts)</summary>
         <ul>
           {recipe.ingredients.map((i) => (
             <li key={i.id}>
               <span>{i.label}</span>
-              <span>{formatQuantity(i.quantity, i.unit)}</span>
+              <span>{formatQuantity(scaleQuantity(i.quantity, i.unit, factor), i.unit)}</span>
             </li>
           ))}
         </ul>
@@ -139,7 +145,7 @@ function CookingView({ recipe }: { recipe: Recipe }) {
           Précédente
         </button>
         {isLast ? (
-          <Link to={`/recette/${recipe.id}`} className="cooking__primary">
+          <Link to={back} className="cooking__primary">
             Terminer
           </Link>
         ) : (

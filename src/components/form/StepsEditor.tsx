@@ -18,6 +18,9 @@ export function StepsEditor({ steps, onChange }: Props) {
 
   return (
     <div className="steps-editor">
+      <p className="steps-editor__hint">
+        Écris les quantités entre accolades, par exemple {'{90 g}'} ou {'{2}'}, pour qu’elles suivent le nombre de parts.
+      </p>
       <ol>
         {steps.map((s, i) => (
           <li key={s.id} className="steps-editor__item">

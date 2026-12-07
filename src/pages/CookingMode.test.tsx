@@ -24,6 +24,19 @@ describe('CookingMode', () => {
   })
   afterEach(() => vi.useRealTimers())
 
+  it('scales step quantities and ingredients to the chosen servings', async () => {
+    await db.recipes.put({ ...CURRY, steps: [{ id: 's', text: 'Verser le riz ({200 g}).' }] })
+    render(
+      <MemoryRouter initialEntries={['/recette/curry/cuisine?parts=8']}>
+        <Routes>
+          <Route path="/recette/:id/cuisine" element={<CookingMode />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Verser le riz (400 g).')).toBeInTheDocument()
+    expect(screen.getByText('Ingrédients (8 parts)')).toBeInTheDocument()
+  })
+
   it('walks through the steps', async () => {
     const user = userEvent.setup()
     renderCooking()

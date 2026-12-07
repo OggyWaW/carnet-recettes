@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { MacroPanel } from '../components/MacroPanel'
 import { RecipeTile } from '../components/RecipeTile'
-import { MAX_SERVINGS, MIN_SERVINGS, ServingsStepper } from '../components/ServingsStepper'
+import { ServingsStepper } from '../components/ServingsStepper'
 import { StatusBadge } from '../components/StatusBadge'
 import { useRecipe } from '../data/recipes'
 import { addToShopping } from '../data/shopping'
+import { partsQuery, readServings } from '../domain/servings'
+import { scaleStepText } from '../domain/stepText'
 import { formatDuration, totalMinutes } from '../domain/time'
 import type { Recipe } from '../domain/types'
 import { formatQuantity, scaleQuantity } from '../domain/units'
@@ -32,12 +34,12 @@ export function RecipeDetail() {
   return <RecipeView key={recipe.id} recipe={recipe} />
 }
 
-const clampServings = (n: number) => Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(n) || MIN_SERVINGS))
-
 function RecipeView({ recipe }: { recipe: Recipe }) {
   const foods = useFoods()
   const photoUrl = usePhotoUrl(recipe.photoId)
-  const [servings, setServings] = useState(() => clampServings(recipe.servings))
+  const [params] = useSearchParams()
+  // Au retour du mode cuisine, on retrouve le nombre de parts choisi.
+  const [servings, setServings] = useState(() => readServings(params.get('parts'), recipe.servings))
   const [added, setAdded] = useState<number | null>(null)
   const factor = servings / Math.max(1, recipe.servings)
 
@@ -133,7 +135,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
               {recipe.steps.map((s) => (
                 <li key={s.id}>
                   <span>
-                    {s.text}
+                    {scaleStepText(s.text, factor)}
                     {s.timerSec ? <span className="recipe-detail__timer"> ({formatDuration(Math.round(s.timerSec / 60))})</span> : null}
                   </span>
                 </li>
@@ -161,7 +163,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
         >
           Ajouter aux courses
         </button>
-        <Link to={`/recette/${recipe.id}/cuisine`} className="button-primary">
+        <Link to={`/recette/${recipe.id}/cuisine${partsQuery(servings, recipe.servings)}`} className="button-primary">
           Mode cuisine
         </Link>
       </div>

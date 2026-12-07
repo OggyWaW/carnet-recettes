@@ -1,7 +1,5 @@
+import { MAX_SERVINGS, MIN_SERVINGS } from '../domain/servings'
 import './ServingsStepper.css'
-
-export const MIN_SERVINGS = 1
-export const MAX_SERVINGS = 12
 
 export function ServingsStepper({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
