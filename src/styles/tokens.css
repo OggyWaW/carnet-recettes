@@ -8,7 +8,6 @@
   --color-muted: #55635a;
   --color-border: #1d4733;
   --color-border-soft: #cfd7c3;
-  --color-saffron: #f2b84b;
 
   --color-protein: #7cc29b;
   --color-carbs: #f2b84b;
@@ -30,6 +29,7 @@
   --radius-card: 26px;
   --shadow-solid: 0 4px 0 #1d4733;
   --tap: 44px;
-  --nav-height: 78px;
+  /* Barre flottante (62 px + 10 px de marge) et bouton + qui dépasse de 12 px. */
+  --nav-height: 96px;
   --gutter: 20px;
 }

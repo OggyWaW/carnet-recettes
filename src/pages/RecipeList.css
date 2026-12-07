@@ -66,8 +66,8 @@
   gap: 8px;
   overflow-x: auto;
   /* Laisse respirer l'anneau de focus des pastilles. */
-  padding: 4px;
-  margin: -4px;
+  padding: 6px;
+  margin: -6px;
   scrollbar-width: none;
 }
 

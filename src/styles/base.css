@@ -45,6 +45,12 @@ button {
   outline-offset: 3px;
 }
 
+/* Sur fond sombre (mode cuisine, panneau nutrition), l'anneau bordeaux ne se voit pas. */
+.cooking :focus-visible,
+.macro-panel :focus-visible {
+  outline-color: var(--color-bg);
+}
+
 ::placeholder {
   color: var(--color-muted);
   opacity: 1;
@@ -60,7 +66,7 @@ button {
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: 28px var(--gutter) calc(var(--nav-height) + 24px);
+  padding: 28px var(--gutter) calc(var(--nav-height) + 24px + env(safe-area-inset-bottom));
 }
 
 .button-primary,

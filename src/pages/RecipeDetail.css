@@ -1,7 +1,8 @@
 .recipe-detail {
   max-width: 720px;
   margin: 0 auto;
-  padding-bottom: 110px;
+  /* Barre d'actions fixe + message « Ajoutée aux courses ». */
+  padding-bottom: calc(150px + env(safe-area-inset-bottom));
 }
 
 .recipe-detail__hero {
@@ -34,6 +35,10 @@
 
 .recipe-detail__status .status-badge--a-tester {
   box-shadow: 0 0 0 2px #ffffff;
+}
+
+.recipe-detail__status .status-badge--approuvee {
+  box-shadow: 0 0 0 2px var(--color-ink);
 }
 
 .round-button {
@@ -240,6 +245,14 @@
   padding: 0 12px;
   font-size: 15px;
   white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+  .recipe-detail__actions > .button-primary,
+  .recipe-detail__actions > .button-secondary {
+    white-space: normal;
+    padding: 0 8px;
+  }
 }
 
 .recipe-detail__actions > .recipe-detail__added {

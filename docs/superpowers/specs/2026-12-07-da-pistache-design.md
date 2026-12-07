@@ -85,7 +85,8 @@ affiche l'initiale du plat en très grand, en Gabarito 800.
 - Grande photo en haut, coins arrondis en bas (40 px), bouton retour rond blanc et pastille de statut sur la photo.
   Sans photo, une tuile comme dans la liste.
 - Les chiffres clés (temps, kcal par part, parts) sont dans des pastilles blanches, avec les chiffres en bordeaux.
-- Le sélecteur de parts a des boutons ronds vert foncé.
+- Le sélecteur de parts a des boutons ronds. Ils sont pistache sur le panneau nutrition vert foncé, où il est posé
+  (écart d'implémentation : des boutons vert foncé y seraient invisibles).
 - Les quantités sont en bordeaux.
 - Le bouton principal « Mode cuisine » est bordeaux.
 

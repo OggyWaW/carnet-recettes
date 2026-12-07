@@ -9,6 +9,8 @@
 .recipe-tile span {
   font-family: var(--font-display);
   font-weight: 800;
+  /* Repli pour les navigateurs sans requêtes de conteneur (iOS < 16). */
+  font-size: 80px;
   font-size: 45cqh;
   line-height: 1;
   opacity: 0.9;
