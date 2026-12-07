@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { changeServings, unplan } from '../data/week'
 import { partsQuery } from '../domain/servings'
@@ -20,6 +21,8 @@ export function SlotSheet({
   onClose: () => void
   onRemoved: () => void
 }) {
+  // Parts tenues ici : deux appuis rapides comptent tous les deux, sans attendre la relecture de la base.
+  const [count, setCount] = useState(slot.servings)
   const where = `${dayLabel(slot.date).toLocaleLowerCase('fr')} ${slot.meal}`
   const title = (
     <span className="slot-sheet__head">
@@ -37,10 +40,16 @@ export function SlotSheet({
     <BottomSheet label={`${recipe.name}, ${where}`} title={title} onClose={onClose}>
       <div className="slot-sheet__row">
         <span>Parts</span>
-        <ServingsStepper value={slot.servings} onChange={(n) => void changeServings(slot.id, n)} />
+        <ServingsStepper
+          value={count}
+          onChange={(n) => {
+            setCount(n)
+            void changeServings(slot.id, n)
+          }}
+        />
       </div>
       <div className="slot-sheet__row">
-        <Link to={`/recette/${recipe.id}${partsQuery(slot.servings, recipe.servings)}`} className="slot-sheet__open">
+        <Link to={`/recette/${recipe.id}${partsQuery(count, recipe.servings)}`} className="slot-sheet__open">
           Ouvrir la recette
         </Link>
       </div>

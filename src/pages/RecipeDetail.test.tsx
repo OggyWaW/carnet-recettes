@@ -73,7 +73,18 @@ describe('RecipeDetail', () => {
 
       await user.keyboard('{Escape}')
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Planifier' })).toHaveFocus()
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Planifier' })).toHaveFocus())
+    })
+
+    it('plans once on a quick double tap', async () => {
+      const user = userEvent.setup()
+      renderDetail()
+      await user.click(await screen.findByRole('button', { name: 'Planifier' }))
+      const panel = screen.getByRole('dialog')
+      await user.click(within(panel).getByRole('button', { name: 'jeudi 10 soir' }))
+      await user.dblClick(within(panel).getByRole('button', { name: /^Planifier jeudi 10 soir/ }))
+      await screen.findByText(/Planifiée jeudi 10 décembre/)
+      expect((await getWeek()).slots).toHaveLength(1)
     })
 
     it('shows what is already planned', async () => {

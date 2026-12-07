@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRecipes } from '../data/recipes'
 import { planRecipe, useWeek } from '../data/week'
 import type { Recipe } from '../domain/types'
@@ -44,6 +44,8 @@ export function PlanPanel({
   const [start, setStart] = useState(first)
   const [chosen, setChosen] = useState<{ date: string; meal: Meal } | null>(null)
   const [count, setCount] = useState(servings)
+  const [saving, setSaving] = useState(false)
+  const busy = useRef(false)
   const week = useWeek() ?? EMPTY_WEEK
   const byId = new Map((useRecipes() ?? []).map((r) => [r.id, r]))
   const days = weekDays(start)
@@ -111,9 +113,12 @@ export function PlanPanel({
       <button
         type="button"
         className="button-primary plan-panel__go"
-        disabled={!chosen}
+        disabled={!chosen || saving}
         onClick={async () => {
-          if (!chosen) return
+          // Garde synchrone : un double appui rapide ne planifie qu'une fois.
+          if (!chosen || busy.current) return
+          busy.current = true
+          setSaving(true)
           await planRecipe({ date: chosen.date, meal: chosen.meal, recipeId: recipe.id, servings: count })
           onDone(chosen.date, chosen.meal, count)
         }}

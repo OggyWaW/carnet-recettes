@@ -58,7 +58,12 @@
   overflow-y: auto;
   /* Laisse respirer les anneaux de focus. */
   margin: 0 -4px;
-  padding: 0 4px 16px;
+  padding: 0 4px calc(16px + env(safe-area-inset-bottom));
+}
+
+/* Avec un pied, c'est lui qui laisse la place à la barre du bas des iPhone. */
+.bottom-sheet__body:has(+ .bottom-sheet__footer) {
+  padding-bottom: 16px;
 }
 
 .bottom-sheet__footer {

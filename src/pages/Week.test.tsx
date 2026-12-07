@@ -85,7 +85,7 @@ describe('Week', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(await within(day('Mardi 8')).findByRole('button', { name: `${CURRY.name}, 4 parts` })).toBeInTheDocument()
-    expect(add).toHaveFocus()
+    await waitFor(() => expect(add).toHaveFocus())
   })
 
   it('shows Rien de prévu on an empty meal and dishes in course order', async () => {
@@ -199,7 +199,7 @@ describe('Week', () => {
     expect(screen.getByRole('dialog')).toHaveFocus()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(add).toHaveFocus()
+    await waitFor(() => expect(add).toHaveFocus())
   })
 
   it('sends the week to Courses', async () => {

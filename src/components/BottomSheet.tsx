@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import './BottomSheet.css'
 
@@ -22,6 +22,16 @@ export function BottomSheet({
   // Le focus entre dans le panneau (sauf si un champ s'en est déjà chargé) : Échap et le clavier y agissent.
   useEffect(() => {
     if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus()
+  }, [])
+
+  // La page derrière devient inerte : Tab reste dans le panneau. Levé dès la fermeture, avant tout retour de focus.
+  useLayoutEffect(() => {
+    const root = document.getElementById('root')
+    if (!root) return
+    root.inert = true
+    return () => {
+      root.inert = false
+    }
   }, [])
 
   // Échap ferme même si le focus est sorti du panneau (bouton devenu inactif, clic sur le voile…).

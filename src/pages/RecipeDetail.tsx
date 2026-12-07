@@ -70,7 +70,8 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   /** Ferme le panneau et rend le focus au bouton « Planifier ». */
   const closePlan = () => {
     setPlanning(false)
-    planButton.current?.focus()
+    // Après le rendu : tant que le panneau est ouvert, la page derrière est inerte.
+    setTimeout(() => planButton.current?.focus())
   }
   const [planned, setPlanned] = useState<{ date: string; meal: Meal; servings: number } | null>(null)
   const back = useBack(SPACE_PATH[recipe.status])

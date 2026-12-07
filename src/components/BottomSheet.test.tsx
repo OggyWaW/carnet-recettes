@@ -21,4 +21,19 @@ describe('BottomSheet', () => {
     await user.click(screen.getByTestId('sheet-shade'))
     expect(onClose).toHaveBeenCalledTimes(2)
   })
+
+  it('makes the page behind inert while open', () => {
+    const root = document.createElement('div')
+    root.id = 'root'
+    document.body.append(root)
+    onTestFinished(() => root.remove())
+    const { unmount } = render(
+      <BottomSheet label="Choisir" title="Titre" onClose={() => {}}>
+        <p>dedans</p>
+      </BottomSheet>,
+    )
+    expect(root.inert).toBe(true)
+    unmount()
+    expect(root.inert).toBe(false)
+  })
 })

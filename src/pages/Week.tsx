@@ -64,9 +64,10 @@ export function Week() {
 
   /** Ferme le choix de recette et rend le focus à son « + ». */
   const closePicker = () => {
-    // Le « + » reste affiché : lui donner le focus tout de suite, avant que le panneau disparaisse avec le sien.
-    if (picking) document.getElementById(addId(picking.date, picking.meal))?.focus()
+    const target = picking && addId(picking.date, picking.meal)
     setPicking(null)
+    // Après le rendu : tant que le panneau est ouvert, la page derrière est inerte.
+    if (target) setTimeout(() =>document.getElementById(target)?.focus())
   }
 
   const byId = new Map((recipes ?? []).map((r) => [r.id, r]))
@@ -81,7 +82,7 @@ export function Week() {
   const closeDetail = (focusId: string) => {
     setDetail(null)
     // Après le rendu : le plat retiré disparaît, l'ajout du repas reste.
-    requestAnimationFrame(() => document.getElementById(focusId)?.focus())
+    setTimeout(() =>document.getElementById(focusId)?.focus())
   }
 
   return (
