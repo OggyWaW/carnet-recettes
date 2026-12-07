@@ -1,5 +1,5 @@
 import { FOOD_MAP } from './__fixtures__/foods'
-import { formatQuantity, scaleQuantity, toGrams } from './units'
+import { defaultGramsPerUnit, formatQuantity, scaleQuantity, toGrams } from './units'
 import { normalize } from './text'
 import type { IngredientLine } from './types'
 
@@ -37,6 +37,18 @@ describe('toGrams', () => {
     expect(toGrams(line({ quantity: 100, unit: 'ml' }), FOOD_MAP.get('f-huile'))).toBe(92)
     expect(toGrams(line({ quantity: 100, unit: 'ml' }), FOOD_MAP.get('f-coco'))).toBe(100)
     expect(toGrams(line({ quantity: 100, unit: 'ml', gramsPerUnit: 1.4 }))).toBeCloseTo(140)
+  })
+})
+
+describe('defaultGramsPerUnit', () => {
+  it('proposes the default weight or density for the unit', () => {
+    expect(defaultGramsPerUnit('piece', FOOD_MAP.get('f-oignon'))).toBe(110)
+    expect(defaultGramsPerUnit('piece', FOOD_MAP.get('f-riz'))).toBeUndefined()
+    expect(defaultGramsPerUnit('cas')).toBe(15)
+    expect(defaultGramsPerUnit('cac')).toBe(5)
+    expect(defaultGramsPerUnit('ml', FOOD_MAP.get('f-huile'))).toBe(0.92)
+    expect(defaultGramsPerUnit('ml')).toBe(1)
+    expect(defaultGramsPerUnit('g')).toBeUndefined()
   })
 })
 

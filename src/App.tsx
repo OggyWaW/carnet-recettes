@@ -2,6 +2,7 @@ import { HashRouter, Route, Routes } from 'react-router-dom'
 import { BottomNav } from './components/BottomNav'
 import { Placeholder } from './pages/Placeholder'
 import { RecipeDetail } from './pages/RecipeDetail'
+import { RecipeEdit } from './pages/RecipeEdit'
 import { RecipeList } from './pages/RecipeList'
 
 export default function App() {
@@ -9,9 +10,9 @@ export default function App() {
     <HashRouter>
       <Routes>
         <Route path="/" element={<RecipeList />} />
-        <Route path="/nouvelle" element={<Placeholder title="Nouvelle recette" />} />
+        <Route path="/nouvelle" element={<RecipeEdit />} />
         <Route path="/recette/:id" element={<RecipeDetail />} />
-        <Route path="/recette/:id/modifier" element={<Placeholder title="Modifier la recette" />} />
+        <Route path="/recette/:id/modifier" element={<RecipeEdit />} />
         <Route path="/recette/:id/cuisine" element={<Placeholder title="Mode cuisine" />} />
         <Route path="/courses" element={<Placeholder title="Courses" />} />
         <Route path="/reglages" element={<Placeholder title="Réglages" />} />

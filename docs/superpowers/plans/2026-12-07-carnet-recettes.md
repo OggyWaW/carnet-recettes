@@ -93,7 +93,7 @@
 - Consumes: `normalize` de `src/domain/text.ts` (Task 2).
 - Produces: `searchFoods(foods: Food[], query: string, limit = 8): Food[]` (préfixe de mot d'abord, puis sous-chaîne) ; `loadFoods(): Promise<Map<string, Food>>` (fetch `ciqual.json`, mis en cache par le service worker).
 
-- [ ] **Step 1:** Télécharger la table Ciqual officielle (licence ouverte Etalab) depuis ciqual.anses.fr ; script qui produit `public/ciqual.json` `[code, nom, groupe, kcal, prot, gluc, lip]` ; valeurs « traces » / « < x » → 0, « - » → 0.
+- [ ] **Step 1:** Télécharger la table Ciqual 2025 officielle (XML) depuis Zenodo, doi:10.5281/zenodo.17550133, licence CC BY 4.0 (ciqual.anses.fr était en maintenance) — voir `docs/ciqual.md` ; script qui produit `public/ciqual.json` `[code, nom, groupe, kcal, prot, gluc, lip]` ; valeurs « traces » / « < x » → 0, « - » → 0.
 - [ ] **Step 2: Tests** `searchFoods(foods,'epin')` renvoie « Épinard, cru » en premier ; `normalize('Œuf')` → `oeuf` ; parse `"< 0,5"` → 0 et `"12,3"` → 12.3.
 - [ ] **Step 3:** Run → FAIL ; implémenter ; Run → PASS.
 - [ ] **Step 4:** Commit `feat(data): embed ciqual table and search`.
@@ -141,7 +141,7 @@
 - Consumes: `searchFoods`, `PIECE_WEIGHTS`, `saveRecipe`, `deleteRecipe`.
 - Produces: `resizePhoto(file: Blob, maxPx = 1600, quality = 0.82): Promise<Blob>`.
 
-- [ ] **Step 1: Tests** : créer une recette avec nom vide → message « Donne un nom à la recette. » et rien d'enregistré ; ajouter « épin » → choisir suggestion → ligne liée au code Ciqual ; unité `piece` sur oignon → poids proposé 110 g modifiable ; « Supprimer la recette » demande confirmation puis retourne à la liste ; `resizePhoto` sur une image 4000×3000 → 1600×1200, type `image/jpeg`.
+- [ ] **Step 1: Tests** : créer une recette avec nom vide → message « Donne un nom à la recette. » et rien d'enregistré ; ajouter « épin » → choisir suggestion → ligne liée au code Ciqual ; unité `piece` sur oignon → poids proposé 110 g modifiable ; « Supprimer la recette » demande confirmation puis retourne à la liste ; `targetSize(4000, 3000, 1600)` → 1600×1200 (jsdom n'a ni canvas ni `createImageBitmap` : `resizePhoto` lui-même est couvert par le test de bout en bout, Task 11).
 - [ ] **Step 2:** FAIL → implémenter (réordonner étapes, minuteur en minutes par étape, tags, matériel, statut, remarques, photo) → PASS. Commit `feat(ui): recipe editor`.
 
 ### Task 8: Mode cuisine
@@ -184,7 +184,7 @@
 - [ ] **Step 1: Tests merge** : local plus récent gagne ; distant plus récent gagne ; recette supprimée localement (plus récente) n'est pas ressuscitée ; recette seulement distante ajoutée ; courses : case cochée sur le téléphone + recette ajoutée sur le PC → les deux conservées.
 - [ ] **Step 2: Tests sync** (Graph mocké) : hors ligne → `'offline'` et données locales intactes ; 401 → `'auth-required'` ; 412 puis 200 → `'ok'` avec un seul retry ; GET 404 → PUT avec `If-None-Match: *` puis `'ok'` ; suppression d'une recette avec photo → DELETE `photos/{id}.jpg`.
 - [ ] **Step 3:** FAIL → implémenter → PASS.
-- [ ] **Step 4:** Écran Réglages : connexion / déconnexion Microsoft, état de synchro, dernière synchro, export JSON de secours. Bandeau « Synchronisation en attente » quand statut ≠ ok.
+- [ ] **Step 4:** Écran Réglages : connexion / déconnexion Microsoft, état de synchro, dernière synchro, export JSON de secours, mention « Données nutritionnelles : Table Ciqual 2025, ANSES (CC BY 4.0) » (obligation de la licence). Bandeau « Synchronisation en attente » quand statut ≠ ok.
 - [ ] **Step 5:** `docs/onedrive-setup.md` : pas-à-pas enregistrement Entra (comptes personnels, SPA, les deux URIs `redirect.html` ci-dessus, ID client à mettre dans `.env` → `VITE_MSAL_CLIENT_ID`) et limite liée à l'horloge des appareils.
 - [ ] **Step 6:** Commit `feat(sync): onedrive sync`.
 
