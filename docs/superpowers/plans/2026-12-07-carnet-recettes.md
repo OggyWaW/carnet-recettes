@@ -129,7 +129,7 @@
 - Test: `src/pages/RecipeDetail.test.tsx`
 
 - [ ] **Step 1: Tests** : passer de 4 à 6 parts → « Pois chiches cuits 720 g » et total kcal ×1,5 ; kcal/part inchangé ; avec un ingrédient manquant le panneau affiche « Valeurs partielles : Pâte de curry ».
-- [ ] **Step 2:** FAIL → implémenter (stepper 1–12, barre énergie P/G/L, sections ingrédients, matériel, étapes, boutons « Ajouter aux courses » et « Mode cuisine ») → PASS. Commit `feat(ui): recipe detail with servings`.
+- [ ] **Step 2:** FAIL → implémenter (stepper 1–12, barre énergie P/G/L, sections ingrédients, matériel, étapes, bouton « Mode cuisine » ; « Ajouter aux courses » est ajouté en Task 9, avec la liste) → PASS. Commit `feat(ui): recipe detail with servings`.
 
 ### Task 7: Formulaire ajout / modification / suppression
 
@@ -163,7 +163,7 @@
 - Produces: `interface ShoppingState { entries: { recipeId: string; servings: number; updatedAt: string; deletedAt?: string }[]; checked: { key: string; done: boolean; updatedAt: string }[] }` (horodatage par élément pour la fusion, Task 10) ; `aggregate(entries, recipes, foods): { group: string; items: { key: string; label: string; quantity: number; unit: Unit }[] }[]` — même `ciqualCode` + même unité additionnés, groupe = groupe Ciqual, sinon « Autres ».
 
 - [ ] **Step 1: Tests** : curry 4 parts + recette avec 200 g pois chiches → 680 g ; unités différentes pour même aliment → deux lignes ; cocher persiste après rechargement.
-- [ ] **Step 2:** FAIL → implémenter → PASS. Commit `feat: shopping list`.
+- [ ] **Step 2:** FAIL → implémenter (dont le bouton « Ajouter aux courses » de la fiche recette, avec le nombre de parts choisi) → PASS. Commit `feat: shopping list`.
 
 ### Task 10: Synchronisation OneDrive
 

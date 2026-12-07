@@ -1,7 +1,13 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import './BottomNav.css'
 
+/** Écrans plein page (fiche, édition, mode cuisine) : ils ont leurs propres actions en bas. */
+const HIDDEN_ON = [/^\/recette\//, /^\/nouvelle/]
+
 export function BottomNav() {
+  const { pathname } = useLocation()
+  if (HIDDEN_ON.some((re) => re.test(pathname))) return null
+
   return (
     <nav className="bottom-nav" aria-label="Navigation principale">
       <NavLink to="/" end className="bottom-nav__link">

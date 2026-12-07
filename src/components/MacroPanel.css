@@ -1,0 +1,89 @@
+.macro-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--color-ink);
+  color: #ffffff;
+}
+
+.macro-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.macro-panel__kcal {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.macro-panel__kcal small {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.macro-panel__total,
+.macro-panel__note,
+.macro-panel__grid dt {
+  color: #c9d3cc;
+  font-size: 13px;
+}
+
+.macro-panel__total {
+  margin-top: 4px;
+}
+
+.macro-panel__note {
+  margin: 0;
+  font-size: 12px;
+}
+
+.macro-panel__bar {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #3a4b42;
+}
+
+.macro-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.macro-panel__grid dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.macro-panel__grid dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.macro-panel__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.macro--protein {
+  background: var(--color-protein);
+}
+
+.macro--carbs {
+  background: var(--color-carbs);
+}
+
+.macro--fat {
+  background: var(--color-fat);
+}

@@ -1,0 +1,92 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { CURRY } from '../domain/__fixtures__/curry'
+import { FOOD_MAP, FOODS } from '../domain/__fixtures__/foods'
+import { computeNutrition } from '../domain/nutrition'
+import { db } from '../data/db'
+import { resetFoodsCache } from '../data/foods'
+import type { Recipe } from '../domain/types'
+import { RecipeDetail } from './RecipeDetail'
+
+const rows = FOODS.map((f) => [f.code, f.name, f.group, f.kcal, f.protein, f.carbs, f.fat])
+
+function renderDetail(id = 'curry') {
+  return render(
+    <MemoryRouter initialEntries={[`/recette/${id}`]}>
+      <Routes>
+        <Route path="/recette/:id" element={<RecipeDetail />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+const ingredientQty = (label: string) => {
+  const row = screen.getByText(label).closest('li')!
+  return within(row).getByTestId('qty').textContent
+}
+
+describe('RecipeDetail', () => {
+  beforeEach(async () => {
+    await db.recipes.clear()
+    resetFoodsCache()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => rows }))
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows the recipe with times, equipment, steps and remarks', async () => {
+    await db.recipes.put(CURRY)
+    renderDetail()
+    expect(await screen.findByRole('heading', { level: 1, name: CURRY.name })).toBeInTheDocument()
+    expect(screen.getByText('Approuvée')).toBeInTheDocument()
+    expect(screen.getByText('35 min')).toBeInTheDocument()
+    expect(screen.getByText('Cocotte')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem').some((li) => li.textContent?.includes('Ajouter la pâte de curry'))).toBe(true)
+    expect(screen.getByText(/demi citron vert/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mode cuisine' })).toHaveAttribute('href', '/recette/curry/cuisine')
+    expect(screen.getByRole('link', { name: 'Modifier la recette' })).toHaveAttribute('href', '/recette/curry/modifier')
+  })
+
+  it('scales quantities and total kcal with servings, keeps kcal per serving', async () => {
+    await db.recipes.put(CURRY)
+    const user = userEvent.setup()
+    renderDetail()
+    const rawPer = computeNutrition(CURRY, FOOD_MAP).perServing.kcal
+    const per = Math.round(rawPer)
+    expect(await screen.findByTestId('kcal-per-serving')).toHaveTextContent(String(per))
+    expect(ingredientQty('Pois chiches cuits')).toBe('480 g')
+
+    await user.click(screen.getByRole('button', { name: 'Une part de plus' }))
+    await user.click(screen.getByRole('button', { name: 'Une part de plus' }))
+
+    expect(screen.getByTestId('servings')).toHaveTextContent('6')
+    expect(ingredientQty('Pois chiches cuits')).toBe('720 g')
+    expect(ingredientQty('Oignon')).toBe('1,5 pièce')
+    expect(screen.getByTestId('kcal-per-serving')).toHaveTextContent(String(per))
+    expect(screen.getByTestId('kcal-total')).toHaveTextContent(`${Math.round(rawPer * 6)} kcal pour 6 parts`)
+  })
+
+  it('keeps servings between 1 and 12', async () => {
+    await db.recipes.put({ ...CURRY, servings: 1 })
+    renderDetail()
+    expect(await screen.findByRole('button', { name: 'Une part de moins' })).toBeDisabled()
+  })
+
+  it('flags partial values with the missing ingredients', async () => {
+    const recipe: Recipe = {
+      ...CURRY,
+      ingredients: CURRY.ingredients.map((i) => (i.label === 'Pâte de curry' ? { ...i, ciqualCode: undefined } : i)),
+    }
+    await db.recipes.put(recipe)
+    renderDetail()
+    expect(await screen.findByText('Valeurs partielles : Pâte de curry')).toBeInTheDocument()
+  })
+
+  it('says when the recipe does not exist or was deleted', async () => {
+    await db.recipes.put({ ...CURRY, deletedAt: '2026-12-08T00:00:00.000Z' })
+    renderDetail()
+    expect(await screen.findByText('Cette recette n’existe plus.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Retour aux recettes' })).toHaveAttribute('href', '/')
+  })
+})

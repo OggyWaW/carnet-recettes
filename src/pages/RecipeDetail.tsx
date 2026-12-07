@@ -1,0 +1,138 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { MacroPanel } from '../components/MacroPanel'
+import { MAX_SERVINGS, MIN_SERVINGS, ServingsStepper } from '../components/ServingsStepper'
+import { StatusBadge } from '../components/StatusBadge'
+import { useRecipe } from '../data/recipes'
+import { formatDuration, totalMinutes } from '../domain/time'
+import type { Recipe } from '../domain/types'
+import { formatQuantity, scaleQuantity } from '../domain/units'
+import { useFoods } from '../hooks/useFoods'
+import { usePhotoUrl } from '../hooks/usePhotoUrl'
+import './RecipeDetail.css'
+
+export function RecipeDetail() {
+  const { id } = useParams()
+  const recipe = useRecipe(id)
+
+  if (recipe === undefined) return <main className="page" aria-busy="true" />
+  if (recipe === null || recipe.deletedAt) {
+    return (
+      <main className="page recipe-detail__missing">
+        <p>Cette recette n’existe plus.</p>
+        <Link to="/" className="button-secondary">
+          Retour aux recettes
+        </Link>
+      </main>
+    )
+  }
+  // key : un changement de recette repart de son nombre de parts.
+  return <RecipeView key={recipe.id} recipe={recipe} />
+}
+
+const clampServings = (n: number) => Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(n) || MIN_SERVINGS))
+
+function RecipeView({ recipe }: { recipe: Recipe }) {
+  const foods = useFoods()
+  const photoUrl = usePhotoUrl(recipe.photoId)
+  const [servings, setServings] = useState(() => clampServings(recipe.servings))
+  const factor = servings / Math.max(1, recipe.servings)
+
+  return (
+    <main className="recipe-detail">
+      <div className="recipe-detail__hero">
+        {photoUrl ? <img src={photoUrl} alt={`Photo : ${recipe.name}`} /> : <div className="recipe-detail__hero-empty" aria-hidden="true" />}
+        <Link to="/" className="round-button recipe-detail__back" aria-label="Retour aux recettes">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </Link>
+        <Link to={`/recette/${recipe.id}/modifier`} className="round-button recipe-detail__edit" aria-label="Modifier la recette">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 20h4L19 9l-4-4L4 16z" />
+          </svg>
+        </Link>
+      </div>
+
+      <div className="recipe-detail__content">
+        <header className="recipe-detail__title">
+          <StatusBadge status={recipe.status} />
+          <h1>{recipe.name}</h1>
+          {recipe.remarks && <p className="recipe-detail__remarks">Remarque : {recipe.remarks}</p>}
+        </header>
+
+        <dl className="recipe-detail__times">
+          <div>
+            <dt>Préparation</dt>
+            <dd>{formatDuration(recipe.prepMin)}</dd>
+          </div>
+          <div>
+            <dt>Cuisson</dt>
+            <dd>{formatDuration(recipe.cookMin)}</dd>
+          </div>
+          {recipe.restMin > 0 && (
+            <div>
+              <dt>Repos</dt>
+              <dd>{formatDuration(recipe.restMin)}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Total</dt>
+            <dd>{formatDuration(totalMinutes(recipe))}</dd>
+          </div>
+        </dl>
+
+        <MacroPanel recipe={recipe} foods={foods} servings={servings} stepper={<ServingsStepper value={servings} onChange={setServings} />} />
+
+        <section className="recipe-detail__section">
+          <h2>Ingrédients</h2>
+          {recipe.ingredients.length === 0 ? (
+            <p className="recipe-detail__empty">Aucun ingrédient.</p>
+          ) : (
+            <ul className="recipe-detail__ingredients">
+              {recipe.ingredients.map((i) => (
+                <li key={i.id}>
+                  <span>{i.label}</span>
+                  <span data-testid="qty">{formatQuantity(scaleQuantity(i.quantity, i.unit, factor), i.unit)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {recipe.equipment.length > 0 && (
+          <section className="recipe-detail__section">
+            <h2>Matériel</h2>
+            <ul className="recipe-detail__equipment">
+              {recipe.equipment.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="recipe-detail__section">
+          <h2>Étapes</h2>
+          {recipe.steps.length === 0 ? (
+            <p className="recipe-detail__empty">Aucune étape.</p>
+          ) : (
+            <ol className="recipe-detail__steps">
+              {recipe.steps.map((s) => (
+                <li key={s.id}>
+                  {s.text}
+                  {s.timerSec ? <span className="recipe-detail__timer"> ({formatDuration(Math.round(s.timerSec / 60))})</span> : null}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
+
+      <div className="recipe-detail__actions">
+        <Link to={`/recette/${recipe.id}/cuisine`} className="button-primary">
+          Mode cuisine
+        </Link>
+      </div>
+    </main>
+  )
+}

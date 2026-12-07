@@ -1,0 +1,31 @@
+.servings-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-m);
+  background: #2c3b33;
+}
+
+.servings-stepper button {
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 11px;
+  background: #3a4b42;
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.servings-stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.servings-stepper span {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 18px;
+}
