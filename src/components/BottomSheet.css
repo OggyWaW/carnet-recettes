@@ -1,0 +1,77 @@
+.bottom-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+.bottom-sheet__shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(29 71 51 / 0.35);
+}
+
+.bottom-sheet__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: calc(100dvh - 70px);
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 10px var(--gutter) 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-surface);
+  box-shadow: 0 -6px 0 var(--color-ink);
+  animation: bottom-sheet-in 180ms ease-out;
+}
+
+.bottom-sheet__panel--tall {
+  top: 70px;
+}
+
+.bottom-sheet__grab {
+  flex: none;
+  width: 44px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 3px;
+  background: var(--color-border-soft);
+}
+
+.bottom-sheet__title {
+  flex: none;
+  margin-bottom: 12px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.bottom-sheet__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Laisse respirer les anneaux de focus. */
+  margin: 0 -4px;
+  padding: 0 4px 16px;
+}
+
+.bottom-sheet__footer {
+  flex: none;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 12px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  border-top: 2px solid var(--color-border-soft);
+}
+
+@keyframes bottom-sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-sheet__panel {
+    animation: none;
+  }
+}
