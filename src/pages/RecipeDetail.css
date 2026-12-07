@@ -235,6 +235,13 @@
   flex: 1;
 }
 
+.recipe-detail__actions > .button-primary,
+.recipe-detail__actions > .button-secondary {
+  padding: 0 12px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
 .recipe-detail__actions > .recipe-detail__added {
   flex: 0 0 100%;
   margin: 0;

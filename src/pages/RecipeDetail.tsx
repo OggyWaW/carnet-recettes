@@ -132,8 +132,10 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
             <ol className="recipe-detail__steps">
               {recipe.steps.map((s) => (
                 <li key={s.id}>
-                  {s.text}
-                  {s.timerSec ? <span className="recipe-detail__timer"> ({formatDuration(Math.round(s.timerSec / 60))})</span> : null}
+                  <span>
+                    {s.text}
+                    {s.timerSec ? <span className="recipe-detail__timer"> ({formatDuration(Math.round(s.timerSec / 60))})</span> : null}
+                  </span>
                 </li>
               ))}
             </ol>

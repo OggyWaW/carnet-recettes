@@ -131,6 +131,7 @@ body:has(.cooking) {
 .cooking__timer-buttons .cooking__reset {
   min-height: var(--tap);
   background: transparent;
+  box-shadow: none;
   color: var(--color-ink);
   text-decoration: underline;
   font-weight: 400;
