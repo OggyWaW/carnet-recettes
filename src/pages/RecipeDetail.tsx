@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { MacroPanel } from '../components/MacroPanel'
+import { RecipeTile } from '../components/RecipeTile'
 import { MAX_SERVINGS, MIN_SERVINGS, ServingsStepper } from '../components/ServingsStepper'
 import { StatusBadge } from '../components/StatusBadge'
 import { useRecipe } from '../data/recipes'
@@ -42,8 +43,11 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
 
   return (
     <main className="recipe-detail">
-      <div className="recipe-detail__hero">
-        {photoUrl ? <img src={photoUrl} alt={`Photo : ${recipe.name}`} /> : <div className="recipe-detail__hero-empty" aria-hidden="true" />}
+      <div className="recipe-detail__hero" data-testid="hero">
+        {photoUrl ? <img src={photoUrl} alt={`Photo : ${recipe.name}`} /> : <RecipeTile id={recipe.id} name={recipe.name} />}
+        <div className="recipe-detail__status">
+          <StatusBadge status={recipe.status} />
+        </div>
         <Link to="/" className="round-button recipe-detail__back" aria-label="Retour aux recettes">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
@@ -58,7 +62,6 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
 
       <div className="recipe-detail__content">
         <header className="recipe-detail__title">
-          <StatusBadge status={recipe.status} />
           <h1>{recipe.name}</h1>
           {recipe.remarks && <p className="recipe-detail__remarks">Remarque : {recipe.remarks}</p>}
         </header>

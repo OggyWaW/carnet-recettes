@@ -48,6 +48,13 @@ describe('RecipeDetail', () => {
     expect(screen.getByRole('link', { name: 'Modifier la recette' })).toHaveAttribute('href', '/recette/curry/modifier')
   })
 
+  it('shows the recipe initial in the hero when there is no photo', async () => {
+    await db.recipes.put({ ...CURRY, photoId: undefined })
+    renderDetail()
+    await screen.findByRole('heading', { level: 1, name: CURRY.name })
+    expect(screen.getByTestId('hero')).toHaveTextContent(CURRY.name[0].toLocaleUpperCase('fr'))
+  })
+
   it('scales quantities and total kcal with servings, keeps kcal per serving', async () => {
     await db.recipes.put(CURRY)
     const user = userEvent.setup()

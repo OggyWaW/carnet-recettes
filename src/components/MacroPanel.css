@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 18px;
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background: var(--color-ink);
   color: #ffffff;
 }
@@ -48,7 +48,7 @@
   height: 12px;
   border-radius: 6px;
   overflow: hidden;
-  background: #3a4b42;
+  background: #2f5a45;
 }
 
 .macro-panel__grid {

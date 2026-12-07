@@ -6,16 +6,34 @@
 
 .recipe-detail__hero {
   position: relative;
-  height: 220px;
-  background: #e8c77a;
+  height: 270px;
+  overflow: hidden;
+  border-radius: 0 0 40px 40px;
+  background: var(--color-ink);
+  box-shadow: var(--shadow-solid);
 }
 
-.recipe-detail__hero img,
-.recipe-detail__hero-empty {
+.recipe-detail__hero img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.recipe-detail__hero > .recipe-tile {
+  width: 100%;
+  height: 100%;
+}
+
+.recipe-detail__status {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  display: flex;
+}
+
+.recipe-detail__status .status-badge--a-tester {
+  box-shadow: 0 0 0 2px #ffffff;
 }
 
 .round-button {
@@ -26,6 +44,7 @@
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-ink);
+  box-shadow: 0 3px 0 var(--color-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -54,34 +73,33 @@
 
 .recipe-detail__title h1 {
   font-weight: 800;
-  font-size: 28px;
-  line-height: 1.08;
-  letter-spacing: -0.015em;
+  font-size: 32px;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
 }
 
 .recipe-detail__remarks {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--color-muted);
 }
 
+/* Chiffres clés : pastilles blanches, chiffres bordeaux. */
 .recipe-detail__times {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
   margin: 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: 16px;
 }
 
 .recipe-detail__times > div {
-  padding: 12px 8px;
-  text-align: center;
-}
-
-.recipe-detail__times > div + div {
-  border-left: 1px solid var(--color-border-soft);
+  padding: 9px 10px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column-reverse;
 }
 
 .recipe-detail__times dt {
@@ -91,7 +109,11 @@
 
 .recipe-detail__times dd {
   margin: 0;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--color-primary);
+  white-space: nowrap;
 }
 
 .recipe-detail__section {
@@ -101,17 +123,18 @@
 }
 
 .recipe-detail__section h2 {
-  font-weight: 700;
-  font-size: 20px;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
 }
 
 .recipe-detail__ingredients {
   list-style: none;
   margin: 0;
-  padding: 4px 14px;
+  padding: 4px 16px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: 16px;
+  border-radius: 22px;
 }
 
 .recipe-detail__ingredients li {
@@ -119,15 +142,16 @@
   justify-content: space-between;
   gap: 12px;
   padding: 11px 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .recipe-detail__ingredients li + li {
-  border-top: 1px solid #eef1ec;
+  border-top: 1px solid var(--color-border-soft);
 }
 
 .recipe-detail__ingredients li span:last-child {
   font-weight: 700;
+  color: var(--color-primary);
   white-space: nowrap;
 }
 
@@ -141,20 +165,44 @@
 }
 
 .recipe-detail__equipment li {
-  padding: 8px 12px;
-  border-radius: var(--radius-s);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  padding: 7px 13px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  color: var(--color-ink);
+  font-weight: 700;
   font-size: 14px;
 }
 
 .recipe-detail__steps {
   margin: 0;
-  padding-left: 22px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
   display: flex;
   flex-direction: column;
+  gap: 12px;
+  font-size: 16px;
+}
+
+/* Numéro d'étape dans une pastille verte : les étapes sont bien une suite. */
+.recipe-detail__steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 30px 1fr;
   gap: 10px;
+}
+
+.recipe-detail__steps li::before {
+  content: counter(step);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-bg);
+  font-weight: 800;
   font-size: 15px;
+  display: grid;
+  place-items: center;
 }
 
 .recipe-detail__timer,
@@ -171,9 +219,13 @@
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 12px var(--gutter) calc(16px + env(safe-area-inset-bottom));
-  background: var(--color-bg);
-  border-top: 1px solid var(--color-border);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px var(--gutter) calc(16px + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -2px 0 var(--color-border-soft);
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
