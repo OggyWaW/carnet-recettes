@@ -37,9 +37,10 @@ export function RecipeDetail() {
 function RecipeView({ recipe }: { recipe: Recipe }) {
   const foods = useFoods()
   const photoUrl = usePhotoUrl(recipe.photoId)
-  const [params] = useSearchParams()
-  // Au retour du mode cuisine, on retrouve le nombre de parts choisi.
-  const [servings, setServings] = useState(() => readServings(params.get('parts'), recipe.servings))
+  const [params, setParams] = useSearchParams()
+  // Le nombre de parts vit dans l'adresse : il survit au retour arrière et au rechargement.
+  const servings = readServings(params.get('parts'), recipe.servings)
+  const setServings = (n: number) => setParams(partsQuery(n, recipe.servings), { replace: true })
   const [added, setAdded] = useState<number | null>(null)
   const factor = servings / Math.max(1, recipe.servings)
 

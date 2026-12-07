@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from 'react-router-dom'
 import { CURRY } from '../domain/__fixtures__/curry'
 import { FOOD_MAP, FOODS } from '../domain/__fixtures__/foods'
 import { computeNutrition } from '../domain/nutrition'
@@ -72,6 +72,26 @@ describe('RecipeDetail', () => {
     expect(ingredientQty('Oignon')).toBe('1,5 pièce')
     expect(screen.getByTestId('kcal-per-serving')).toHaveTextContent(String(per))
     expect(screen.getByTestId('kcal-total')).toHaveTextContent(`${Math.round(rawPer * 6)} kcal pour 6 parts`)
+  })
+
+  it('keeps the chosen servings when coming back with the browser back button', async () => {
+    await db.recipes.put(CURRY)
+    const user = userEvent.setup()
+    const router = createMemoryRouter(
+      [
+        { path: '/recette/:id', element: <RecipeDetail /> },
+        { path: '/recette/:id/cuisine', element: <p>Cuisine</p> },
+      ],
+      { initialEntries: ['/recette/curry'] },
+    )
+    render(<RouterProvider router={router} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Une part de plus' }))
+    await user.click(screen.getByRole('link', { name: 'Mode cuisine' }))
+    await screen.findByText('Cuisine')
+    await act(() => router.navigate(-1))
+
+    expect(await screen.findByTestId('servings')).toHaveTextContent('5')
   })
 
   it('keeps servings between 1 and 12', async () => {
