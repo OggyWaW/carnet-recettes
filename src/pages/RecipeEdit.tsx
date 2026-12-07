@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { IngredientAdder } from '../components/form/IngredientAdder'
 import { IngredientRow } from '../components/form/IngredientRow'
 import { ListInput } from '../components/form/ListInput'
@@ -19,7 +19,9 @@ import './RecipeEdit.css'
 export function RecipeEdit() {
   const { id } = useParams()
   const existing = useRecipe(id)
-  const [fresh] = useState(createEmptyRecipe)
+  const [params] = useSearchParams()
+  // Le « + » indique l'onglet d'où l'on vient ; sans indication, une nouvelle recette va au Catalogue.
+  const [fresh] = useState(() => createEmptyRecipe(params.get('dans') === 'approuvee' ? 'approuvee' : 'a-tester'))
 
   if (!id) return <RecipeForm initial={fresh} isNew />
   if (existing === undefined) return <main className="page" aria-busy="true" />
@@ -86,6 +88,7 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
         ...draft,
         photoId,
         name: draft.name.trim(),
+        sourceUrl: draft.sourceUrl?.trim() || undefined,
         servings: clamp(draft.servings || MIN_SERVINGS, MIN_SERVINGS, MAX_SERVINGS),
         ingredients: draft.ingredients.filter((l) => l.label.trim() !== '').map((l) => ({ ...l, label: l.label.trim() })),
         steps: draft.steps.filter((s) => s.text.trim() !== '').map((s) => ({ ...s, text: s.text.trim() })),
@@ -102,7 +105,7 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
   async function onDelete() {
     await deleteRecipe(draft.id)
     if (draft.photoId) await db.photos.delete(draft.photoId)
-    navigate('/', { replace: true })
+    navigate(SPACE_PATH[initial.status], { replace: true })
   }
 
   return (
@@ -140,8 +143,8 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
           />
         </div>
 
-        <div className="segmented" role="group" aria-label="Statut">
-          {(['a-tester', 'approuvee'] as Status[]).map((s) => (
+        <div className="segmented" role="group" aria-label="Espace">
+          {(['approuvee', 'a-tester'] as Status[]).map((s) => (
             <button key={s} type="button" aria-pressed={draft.status === s} onClick={() => set('status', s)}>
               {STATUS_LABELS[s]}
             </button>
@@ -195,6 +198,18 @@ function RecipeForm({ initial, isNew }: { initial: RecipeDraft; isNew: boolean }
           <h2>Tags</h2>
           <ListInput label="Ajouter un tag" placeholder="Autre tag" values={draft.tags} onChange={(v) => set('tags', v)} suggestions={tagSuggestions} />
         </section>
+
+        <div className="field">
+          <label htmlFor="recipe-source">Lien de la recette d’origine</label>
+          <input
+            id="recipe-source"
+            type="url"
+            inputMode="url"
+            placeholder="https://…"
+            value={draft.sourceUrl ?? ''}
+            onChange={(e) => set('sourceUrl', e.target.value)}
+          />
+        </div>
 
         <div className="field">
           <label htmlFor="recipe-remarks">Remarques</label>

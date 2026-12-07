@@ -114,8 +114,11 @@ describe('RecipeEdit', () => {
     expect(saved.createdAt).toBe(CURRY.createdAt)
   })
 
-  it('deletes after confirmation and returns to the list', async () => {
-    await db.recipes.put(CURRY)
+  it.each([
+    ['approuvee', 'Liste'],
+    ['a-tester', 'Catalogue'],
+  ] as const)('deletes after confirmation and returns to the list of its space (%s)', async (status, page) => {
+    await db.recipes.put({ ...CURRY, status })
     const user = userEvent.setup()
     renderAt('/recette/curry/modifier')
 
@@ -123,8 +126,45 @@ describe('RecipeEdit', () => {
     expect((await db.recipes.get('curry'))?.deletedAt).toBeUndefined()
     await user.click(screen.getByRole('button', { name: 'Oui, supprimer' }))
 
-    expect(await screen.findByText('Liste')).toBeInTheDocument()
+    expect(await screen.findByText(page)).toBeInTheDocument()
     expect((await db.recipes.get('curry'))?.deletedAt).toBeDefined()
+  })
+
+  it.each([
+    ['/nouvelle?dans=approuvee', 'Mes recettes', 'approuvee'],
+    ['/nouvelle', 'Catalogue', 'a-tester'],
+  ] as const)('creates in the space given by the add button (%s)', async (path, pressed, status) => {
+    const user = userEvent.setup()
+    renderAt(path)
+    const space = await screen.findByRole('group', { name: 'Espace' })
+    expect(within(space).getByRole('button', { name: pressed })).toHaveAttribute('aria-pressed', 'true')
+    await user.type(screen.getByLabelText('Nom'), 'Test')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText(/^Fiche /)
+    expect((await onlyRecipe()).status).toBe(status)
+  })
+
+  it('saves the original link, trimmed, and clears it when emptied', async () => {
+    await db.recipes.put(CURRY)
+    const user = userEvent.setup()
+    renderAt('/recette/curry/modifier')
+    const field = await screen.findByLabelText('Lien de la recette d’origine')
+    await user.type(field, '  https://exemple.fr/r  ')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText('Fiche curry')
+    expect((await onlyRecipe()).sourceUrl).toBe('https://exemple.fr/r')
+  })
+
+  it('stores no link when the field is blank', async () => {
+    await db.recipes.put({ ...CURRY, sourceUrl: 'https://exemple.fr/r' })
+    const user = userEvent.setup()
+    renderAt('/recette/curry/modifier')
+    const field = await screen.findByLabelText('Lien de la recette d’origine')
+    await user.clear(field)
+    await user.type(field, '   ')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText('Fiche curry')
+    expect((await onlyRecipe()).sourceUrl).toBeUndefined()
   })
 
   it('cancels without saving', async () => {
