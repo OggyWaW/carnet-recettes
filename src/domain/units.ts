@@ -9,6 +9,7 @@ export const SPOON_GRAMS = { cas: 15, cac: 5 } as const
  */
 export const PIECE_WEIGHTS: Record<string, number> = {
   'oeuf': 50,
+  'oeuf de caille': 10,
   'oignon': 110,
   'echalote': 30,
   'ail': 5,
@@ -41,6 +42,21 @@ function lookupByPrefix(table: Record<string, number>, food?: Food): number | un
     .sort((a, b) => b.length - a.length)
     .find((k) => name.startsWith(k) && !/[a-z]/.test(name.charAt(k.length)))
   return key === undefined ? undefined : table[key]
+}
+
+/** Poids d'une unité (g) ou densité (g/ml) proposé par défaut ; undefined si inconnu ou sans objet (g). */
+export function defaultGramsPerUnit(unit: Unit, food?: Food): number | undefined {
+  switch (unit) {
+    case 'g':
+      return undefined
+    case 'ml':
+      return lookupByPrefix(DENSITIES, food) ?? 1
+    case 'cas':
+    case 'cac':
+      return SPOON_GRAMS[unit]
+    case 'piece':
+      return lookupByPrefix(PIECE_WEIGHTS, food)
+  }
 }
 
 /** Poids en grammes de la ligne, ou null si impossible à déterminer. */
