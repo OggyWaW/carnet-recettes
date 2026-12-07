@@ -24,6 +24,19 @@ export function BottomSheet({
     if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus()
   }, [])
 
+  // Échap ferme même si le focus est sorti du panneau (bouton devenu inactif, clic sur le voile…).
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close.current()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
   return createPortal(
     <div className="bottom-sheet">
       <div className="bottom-sheet__shade" data-testid="sheet-shade" onClick={onClose} />
@@ -34,12 +47,6 @@ export function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.stopPropagation()
-            onClose()
-          }
-        }}
       >
         <div className="bottom-sheet__grab" aria-hidden="true" />
         <div className="bottom-sheet__title">{title}</div>

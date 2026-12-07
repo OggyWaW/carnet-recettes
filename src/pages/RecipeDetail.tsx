@@ -249,17 +249,15 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
           )}
         </p>
         {planning && (
-          <div className="recipe-detail__plan">
-            <PlanPanel
-              recipe={recipe}
-              servings={servings}
-              onCancel={closePlan}
-              onDone={(date, meal) => {
-                closePlan()
-                setPlanned({ date, meal, servings })
-              }}
-            />
-          </div>
+          <PlanPanel
+            recipe={recipe}
+            servings={servings}
+            onCancel={closePlan}
+            onDone={(date, meal, parts) => {
+              closePlan()
+              setPlanned({ date, meal, servings: parts })
+            }}
+          />
         )}
         <button
           ref={planButton}

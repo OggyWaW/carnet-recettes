@@ -6,7 +6,7 @@ import { FOOD_MAP, FOODS } from '../domain/__fixtures__/foods'
 import { computeNutrition } from '../domain/nutrition'
 import { db } from '../data/db'
 import { resetFoodsCache } from '../data/foods'
-import { getWeek } from '../data/week'
+import { getWeek, planRecipe } from '../data/week'
 import type { Recipe } from '../domain/types'
 import { RecipeDetail } from './RecipeDetail'
 
@@ -57,43 +57,49 @@ describe('RecipeDetail', () => {
     })
     afterEach(() => vi.useRealTimers())
 
-    it('offers the days from today to next Sunday, evening by default', async () => {
+    it('offers this week and next one, past meals disabled', async () => {
       const user = userEvent.setup()
       renderDetail()
       await user.click(await screen.findByRole('button', { name: 'Planifier' }))
       const panel = screen.getByRole('dialog', { name: `Planifier ${CURRY.name}` })
-      const days = within(panel).getAllByRole('option').map((o) => o.textContent)
-      expect(days).toHaveLength(13)
-      expect(days[0]).toBe('mardi 8 décembre')
-      expect(days[12]).toBe('dimanche 20 décembre')
-      expect(within(panel).getByRole('button', { name: 'Soir' })).toHaveAttribute('aria-pressed', 'true')
-      expect(within(panel).getByLabelText('Jour')).toHaveFocus()
-      await user.keyboard('{Escape}')
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Planifier' })).toHaveFocus()
+      expect(within(panel).getByText('Semaine du 7 décembre')).toBeInTheDocument()
+      expect(within(panel).getByRole('button', { name: 'lundi 7 midi' })).toBeDisabled()
+      expect(within(panel).getByRole('button', { name: 'lundi 7 soir' })).toBeDisabled()
+      expect(within(panel).getByRole('button', { name: 'mardi 8 soir' })).toBeEnabled()
+      expect(within(panel).getByRole('button', { name: 'Semaine précédente' })).toBeDisabled()
+      await user.click(within(panel).getByRole('button', { name: 'Semaine suivante' }))
+      expect(within(panel).getByRole('button', { name: 'dimanche 20 soir' })).toBeEnabled()
+      expect(within(panel).getByRole('button', { name: 'Semaine suivante' })).toBeDisabled()
 
-      await user.click(screen.getByRole('button', { name: 'Planifier' }))
-      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Annuler' }))
+      await user.keyboard('{Escape}')
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Planifier' })).toHaveFocus()
     })
 
-    it('plans the recipe with the servings of the page', async () => {
+    it('shows what is already planned', async () => {
+      await planRecipe({ date: '2026-12-09', meal: 'soir', recipeId: 'curry', servings: 2 })
       const user = userEvent.setup()
       renderDetail()
-      await user.click(await screen.findByRole('button', { name: 'Une part de moins' }))
-      const servings = CURRY.servings - 1
-      await user.click(screen.getByRole('button', { name: 'Planifier' }))
-      const panel = screen.getByRole('dialog')
-      await user.selectOptions(within(panel).getByLabelText('Jour'), 'jeudi 17 décembre')
-      await user.click(within(panel).getByRole('button', { name: 'Midi' }))
-      await user.click(within(panel).getByRole('button', { name: `Planifier pour ${servings} parts` }))
+      await user.click(await screen.findByRole('button', { name: 'Planifier' }))
+      expect(await within(screen.getByRole('dialog')).findByRole('button', { name: `mercredi 9 soir, déjà : ${CURRY.name}` })).toBeEnabled()
+    })
 
-      expect(await screen.findByText(`Planifiée jeudi 17 décembre, midi, pour ${servings} parts.`)).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Voir la semaine' })).toHaveAttribute('href', '/semaine?du=2026-12-14')
+    it('plans the recipe on the chosen meal with chosen servings', async () => {
+      const user = userEvent.setup()
+      renderDetail()
+      await user.click(await screen.findByRole('button', { name: 'Planifier' }))
+      const panel = screen.getByRole('dialog')
+      expect(within(panel).getByRole('button', { name: 'Choisis un repas' })).toBeDisabled()
+      await user.click(within(panel).getByRole('button', { name: 'jeudi 10 midi' }))
+      expect(within(panel).getByRole('button', { name: 'jeudi 10 midi' })).toHaveAttribute('aria-pressed', 'true')
+      await user.click(within(panel).getByRole('button', { name: 'Une part de moins' }))
+      await user.click(within(panel).getByRole('button', { name: 'Planifier jeudi 10 midi · 3 parts' }))
+
+      expect(await screen.findByText('Planifiée jeudi 10 décembre, midi, pour 3 parts.')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Voir la semaine' })).toHaveAttribute('href', '/semaine?du=2026-12-07')
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       const [slot] = (await getWeek()).slots
-      expect(slot).toMatchObject({ date: '2026-12-17', meal: 'midi', recipeId: 'curry', servings })
+      expect(slot).toMatchObject({ date: '2026-12-10', meal: 'midi', recipeId: 'curry', servings: 3 })
     })
   })
 
