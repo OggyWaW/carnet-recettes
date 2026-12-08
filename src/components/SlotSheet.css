@@ -42,3 +42,14 @@
   color: var(--color-danger);
   cursor: pointer;
 }
+
+button.slot-sheet__open {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

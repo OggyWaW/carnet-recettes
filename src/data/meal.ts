@@ -13,8 +13,8 @@ import { getWeek, WEEK_KEY } from './week'
  * Semaine, journal et Courses changent ensemble ; la recette du carnet n'est jamais écrite.
  */
 export async function saveMealChange(target: MealTarget, change: MealChange | null, today: string): Promise<void> {
-  // Hors transaction : la table Ciqual se charge par le réseau.
-  const foods = await loadFoods()
+  // Hors transaction : la table Ciqual se charge par le réseau. Sans elle, le repas est quand même enregistré.
+  const foods = await loadFoods().catch(() => undefined)
   await db.transaction('rw', db.meta, db.recipes, async () => {
     const [week, tracking, shopping, recipes] = await Promise.all([getWeek(), getTracking(), getShopping(), db.recipes.toArray()])
     const next = applyMealChange({ week, tracking, shopping }, target, change, new Map(recipes.map((r) => [r.id, r])), foods, today)

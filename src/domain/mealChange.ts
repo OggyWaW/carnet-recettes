@@ -31,7 +31,8 @@ export function applyMealChange(
   target: MealTarget,
   change: MealChange | null,
   recipes: Map<string, Recipe>,
-  foods: Map<string, Food>,
+  // Sans table (hors ligne), une ligne figée garde ses valeurs plutôt que d'en prendre de fausses.
+  foods: Map<string, Food> | undefined,
   today: string,
 ): MealStores {
   let { week, tracking, shopping } = stores

@@ -3,10 +3,13 @@ import { Link, useParams } from 'react-router-dom'
 import { BottomSheet } from '../components/BottomSheet'
 import { FoodEntrySheet } from '../components/FoodEntrySheet'
 import { ManualEntrySheet } from '../components/ManualEntrySheet'
+import { MealSheet } from '../components/MealSheet'
 import { RecipePicker } from '../components/RecipePicker'
 import { useRecipes } from '../data/recipes'
 import { addRecipeEntry, recentFoodEntries, recentManualEntries, removeEntry, setPortions, useTracking } from '../data/tracking'
 import { useWeek } from '../data/week'
+import { mealChangeOf } from '../domain/meal'
+import type { MealTarget } from '../domain/mealChange'
 import {
   dayLines,
   dayTotals,
@@ -58,6 +61,7 @@ type Sheet =
   | { kind: 'choice' | 'recipe' | 'food'; moment: Moment }
   | { kind: 'manual'; moment: Moment; name?: string }
   | { kind: 'edit'; id: string }
+  | { kind: 'meal'; line: DayLine }
 
 function DayView({ date, onBack }: { date: string; onBack: () => void }) {
   const today = useToday()
@@ -79,6 +83,17 @@ function DayView({ date, onBack }: { date: string; onBack: () => void }) {
   }
 
   const editing = sheet?.kind === 'edit' ? state.entries.find((e) => e.id === sheet.id) : undefined
+
+  /** Le repas à modifier : son créneau s'il existe encore, sinon sa ligne de journal. */
+  function mealOf(line: DayLine): { target: MealTarget; recipe: Recipe; change: ReturnType<typeof mealChangeOf> } | undefined {
+    const recipe = line.recipeId ? byId.get(line.recipeId) : undefined
+    if (!recipe || recipe.deletedAt) return undefined
+    const slot = line.slotId ? week?.slots.find((s) => s.id === line.slotId && !s.deletedAt) : undefined
+    if (slot) return { target: { slotId: slot.id }, recipe, change: mealChangeOf(slot) }
+    const entry = state.entries.find((e) => e.id === line.id)
+    return { target: { entryId: line.id }, recipe, change: mealChangeOf(entry) }
+  }
+  const meal = sheet?.kind === 'meal' ? mealOf(sheet.line) : undefined
 
   return (
     <main className="page day" aria-busy={loading}>
@@ -125,7 +140,13 @@ function DayView({ date, onBack }: { date: string; onBack: () => void }) {
             ) : (
               <ul className="day__lines">
                 {ofMoment.map((line) => (
-                  <Line key={line.id} line={line} date={date} onEdit={() => setSheet({ kind: 'edit', id: line.id })} />
+                  <Line
+                    key={line.id}
+                    line={line}
+                    date={date}
+                    onEdit={() => setSheet({ kind: 'edit', id: line.id })}
+                    onMeal={mealOf(line) ? () => setSheet({ kind: 'meal', line }) : undefined}
+                  />
                 ))}
               </ul>
             )}
@@ -184,6 +205,7 @@ function DayView({ date, onBack }: { date: string; onBack: () => void }) {
           onManual={(name) => setSheet({ kind: 'manual', moment: editing.moment, name })}
         />
       )}
+      {meal && <MealSheet target={meal.target} recipe={meal.recipe} change={meal.change} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'edit' && editing && !editing.food && (
         <ManualEntrySheet date={date} moment={editing.moment} entry={editing} onClose={() => setSheet(null)} />
       )}
@@ -191,7 +213,7 @@ function DayView({ date, onBack }: { date: string; onBack: () => void }) {
   )
 }
 
-function Line({ line, date, onEdit }: { line: DayLine; date: string; onEdit: () => void }) {
+function Line({ line, date, onEdit, onMeal }: { line: DayLine; date: string; onEdit: () => void; onMeal?: () => void }) {
   const eaten = line.portions > 0
   const kcal = line.kcal === undefined ? '? kcal' : `${line.incomplete ? '≈ ' : ''}${formatKcal(line.kcal)} kcal`
   return (
@@ -200,6 +222,13 @@ function Line({ line, date, onEdit }: { line: DayLine; date: string; onEdit: () 
         <button type="button" className="day__name day__name--button" onClick={onEdit}>
           {line.food ? foodLabel(line.name, line.food) : line.name}
         </button>
+      ) : onMeal ? (
+        <span className="day__name">
+          <button type="button" className="day__name--button" onClick={onMeal}>
+            {line.name}
+          </button>
+          {line.modified && <span className="meal-modified">modifié</span>}
+        </span>
       ) : (
         <span className="day__name">{line.name}</span>
       )}

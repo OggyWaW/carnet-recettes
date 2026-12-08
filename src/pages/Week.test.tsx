@@ -88,6 +88,21 @@ describe('Week', () => {
     expect(await screen.findByText('17 → 26 déc.')).toBeInTheDocument()
   })
 
+
+  it('changes the ingredients of a planned meal from its detail and marks it', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('hors ligne')))
+    await planRecipe({ date: '2026-12-09', meal: 'soir', recipeId: 'curry', servings: 4 })
+    renderAt()
+    await user.click(await within(day('Mercredi 9')).findByRole('button', { name: /^Curry de pois chiches au lait de coco/ }))
+    await user.click(screen.getByRole('button', { name: 'Modifier les ingrédients' }))
+    await user.click(screen.getByRole('button', { name: 'Retirer Lait de coco' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await within(day('Mercredi 9')).findByText('modifié')).toBeInTheDocument()
+    expect((await getWeek()).slots[0].ingredients?.map((l) => l.label)).not.toContain('Lait de coco')
+    expect(await db.recipes.get('curry')).toEqual(CURRY)
+    vi.unstubAllGlobals()
+  })
   it('adds a recipe to a meal with its usual servings', async () => {
     const user = userEvent.setup()
     renderAt()

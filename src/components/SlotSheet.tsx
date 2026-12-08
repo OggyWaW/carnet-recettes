@@ -15,11 +15,14 @@ export function SlotSheet({
   recipe,
   onClose,
   onRemoved,
+  onEditIngredients,
 }: {
   slot: PlannedSlot
   recipe: Recipe
   onClose: () => void
   onRemoved: () => void
+  /** Changer les ingrédients de ce repas seulement (la recette ne bouge pas). */
+  onEditIngredients: () => void
 }) {
   // Parts tenues ici : deux appuis rapides comptent tous les deux, sans attendre la relecture de la base.
   const [count, setCount] = useState(slot.servings)
@@ -52,6 +55,11 @@ export function SlotSheet({
         <Link to={`/recette/${recipe.id}${partsQuery(count, recipe.servings)}`} className="slot-sheet__open">
           Ouvrir la recette
         </Link>
+      </div>
+      <div className="slot-sheet__row">
+        <button type="button" className="slot-sheet__open" onClick={onEditIngredients}>
+          Modifier les ingrédients
+        </button>
       </div>
       <div className="slot-sheet__row">
         <button

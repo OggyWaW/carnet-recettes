@@ -3,7 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ProfileButton } from '../components/ProfileButton'
 import { RecipePicker } from '../components/RecipePicker'
 import { RecipeTile } from '../components/RecipeTile'
+import { MealSheet } from '../components/MealSheet'
 import { SlotSheet } from '../components/SlotSheet'
+import { mealChangeOf } from '../domain/meal'
 import { useRecipes } from '../data/recipes'
 import { sendWeekToShopping, useWeek } from '../data/week'
 import type { Recipe } from '../domain/types'
@@ -77,6 +79,7 @@ export function Week() {
   const [picking, setPicking] = useState<{ date: string; meal: Meal } | null>(null)
   const [sent, setSent] = useState<Sent>(null)
   const [detail, setDetail] = useState<string | null>(null)
+  const [editingIngredients, setEditingIngredients] = useState(false)
 
   // Autres jours affichés (flèches, onglet du bas, nouveau jour) : message et panneaux en cours n'ont plus cours.
   const [shown, setShown] = useState(start)
@@ -165,13 +168,17 @@ export function Week() {
                     type="button"
                     id={dishId(slot.id)}
                     className="week__dish"
-                    aria-label={`${recipe.name}, ${parts(slot.servings)}`}
+                    aria-label={`${recipe.name}${mealChangeOf(slot) ? ' (modifié)' : ''}, ${parts(slot.servings)}`}
                     onClick={() => {
                       setDetail(slot.id)
+                      setEditingIngredients(false)
                       setSent(null)
                     }}
                   >
-                    <span className="week__dish-name">{recipe.name}</span>
+                    <span className="week__dish-name">
+                      {recipe.name}
+                      {mealChangeOf(slot) && <span className="meal-modified">modifié</span>}
+                    </span>
                     <span className={`week__course week__course--${courseClass(course)}`}>
                       {course ? `${course} · ` : ''}
                       {slot.servings} p.
@@ -252,11 +259,24 @@ export function Week() {
       </div>
 
       {picking && <RecipePicker date={picking.date} meal={picking.meal} onClose={closePicker} />}
-      {shownDetail && (
+      {shownDetail && editingIngredients && (
+        <MealSheet
+          target={{ slotId: shownDetail.slot.id }}
+          recipe={shownDetail.recipe}
+          change={mealChangeOf(shownDetail.slot)}
+          editOnly
+          onClose={() => {
+            setEditingIngredients(false)
+            closeDetail(dishId(shownDetail.slot.id))
+          }}
+        />
+      )}
+      {shownDetail && !editingIngredients && (
         <SlotSheet
           slot={shownDetail.slot}
           recipe={shownDetail.recipe}
           onClose={() => closeDetail(dishId(shownDetail.slot.id))}
+          onEditIngredients={() => setEditingIngredients(true)}
           onRemoved={() => {
             refocus.current = { id: addId(shownDetail.slot.date, shownDetail.slot.meal), gone: dishId(shownDetail.slot.id) }
             setDetail(null)

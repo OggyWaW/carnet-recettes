@@ -5,7 +5,7 @@ import { CURRY } from '../domain/__fixtures__/curry'
 import type { Recipe } from '../domain/types'
 import { db } from '../data/db'
 import { resetFoodsCache } from '../data/foods'
-import { addManualEntry, getTracking } from '../data/tracking'
+import { addManualEntry, addRecipeEntry, getTracking } from '../data/tracking'
 import { getWeek, planRecipe } from '../data/week'
 import { Day } from './Day'
 
@@ -194,6 +194,43 @@ describe('Day', () => {
       await user.click(within(recents).getByRole('button', { name: /Test · 80 g/ }))
       await user.click(screen.getByRole('button', { name: 'Ajouter' }))
       expect(await within(screen.getByRole('region', { name: 'En-cas' })).findByRole('button', { name: 'Test · 80 g' })).toBeInTheDocument()
+    })
+  })
+
+  describe('a meal changed for this day', () => {
+    it('changes the ingredients of a planned meal without touching the recipe, then goes back', async () => {
+      const user = userEvent.setup()
+      await planRecipe({ date: '2026-12-08', meal: 'soir', recipeId: 'gratin', servings: 4 })
+      renderDay()
+      const soir = screen.getByRole('region', { name: 'Soir' })
+      await user.click(await within(soir).findByRole('button', { name: 'Gratin' }))
+      await user.click(screen.getByRole('button', { name: 'Modifier les ingrédients' }))
+      const qty = screen.getByLabelText('Quantité')
+      await user.clear(qty)
+      await user.type(qty, '500')
+      expect(screen.getByRole('status')).toHaveTextContent('250 kcal la part')
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      expect(await within(soir).findByText('modifié')).toBeInTheDocument()
+      expect(within(soir).getByText('250 kcal')).toBeInTheDocument()
+      expect(await db.recipes.get('gratin')).toEqual(GRATIN)
+
+      await user.click(within(soir).getByRole('button', { name: 'Gratin' }))
+      await user.click(screen.getByRole('button', { name: 'Revenir à la recette' }))
+      expect(await within(soir).findByText('500 kcal')).toBeInTheDocument()
+      expect(within(soir).queryByText('modifié')).toBeNull()
+    })
+
+    it('changes a recipe added by hand in the day', async () => {
+      const user = userEvent.setup()
+      await addRecipeEntry({ date: '2026-12-08', moment: 'midi', recipeId: 'gratin', name: 'Gratin' })
+      renderDay()
+      const midi = screen.getByRole('region', { name: 'Midi' })
+      await user.click(await within(midi).findByRole('button', { name: 'Gratin' }))
+      await user.click(screen.getByRole('button', { name: 'Modifier les ingrédients' }))
+      await user.click(screen.getByRole('button', { name: 'Retirer Test' }))
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      expect(await within(midi).findByText('modifié')).toBeInTheDocument()
+      expect((await getTracking()).entries[0]).toMatchObject({ ingredients: [], baseServings: 2 })
     })
   })
   it('explains a date that does not exist', () => {
