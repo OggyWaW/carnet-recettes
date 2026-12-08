@@ -15,7 +15,9 @@ async function linkPhoto(photoId: string | undefined): Promise<Blob | undefined>
   }
 }
 
-const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError'
+const buildUrl = async (recipe: Recipe) => shareUrl(await encodeShare(recipe, await linkPhoto(recipe.photoId)))
+
+const isAbort =(e: unknown) => e instanceof DOMException && e.name === 'AbortError'
 
 /**
  * Bouton rond de la fiche : envoie un lien qui ouvre la recette telle qu'elle est maintenant.
@@ -40,11 +42,28 @@ export function ShareButton({ recipe }: { recipe: Recipe }) {
     }
   }
 
+  // Le lien est préparé dès l'ouverture de la fiche : sur iPhone, le menu de partage n'est permis
+  // que juste après le toucher, pas après la seconde que prennent la photo et la compression.
+  const version = `${recipe.id}|${recipe.updatedAt}|${recipe.photoId ?? ''}`
+  const [ready, setReady] = useState<{ version: string; url: string }>()
+  useEffect(() => {
+    let alive = true
+    buildUrl(recipe)
+      .then((url) => alive && setReady({ version, url }))
+      .catch(() => {
+        /* Préparé à nouveau au clic. */
+      })
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` résume ce qui change le lien ; l'objet recette change à chaque lecture.
+  }, [version])
+
   async function onShare() {
     setBusy(true)
     setMessage('')
     try {
-      const url = shareUrl(await encodeShare(recipe, await linkPhoto(recipe.photoId)))
+      const url = ready?.version === version ? ready.url : await buildUrl(recipe)
       if (typeof navigator.share !== 'function') {
         await copy(url)
         return

@@ -56,6 +56,23 @@ describe('share link', () => {
     expect(await decodeShare(await pack({ v: 1, r: { ...CURRY, name: 3 } }))).toBeNull()
     expect(await decodeShare(await pack({ v: 1, r: { ...CURRY, steps: [{ id: 's', text: 4 }] } }))).toBeNull()
     expect(await decodeShare(await pack(null))).toBeNull()
+    const badUnit = { ...CURRY.ingredients[0], unit: 'boisseau' }
+    expect(await decodeShare(await pack({ v: 1, r: { ...CURRY, ingredients: [badUnit] } }))).toBeNull()
+    expect(await decodeShare(await pack({ v: 1, r: { ...CURRY, steps: [{ id: 's', text: 'x', timerSec: '60' }] } }))).toBeNull()
+  })
+
+  it('keeps only the checked fields of a received recipe', async () => {
+    const extra = { ...CURRY, photoId: 'chez-moi', deletedAt: 'hier', steps: [{ id: 's', text: 'x', autre: 1 }] }
+    const back = await decodeShare(await pack({ v: 1, r: extra }))
+    expect(back?.recipe.photoId).toBeUndefined()
+    expect(back?.recipe.deletedAt).toBeUndefined()
+    expect(back?.recipe.steps[0]).not.toHaveProperty('autre')
+  })
+
+  it('refuses a link that would unpack into far too much text', async () => {
+    const bomb = await pack({ v: 1, r: { ...CURRY, remarks: 'a'.repeat(2_000_000) } })
+    expect(bomb.length).toBeLessThan(50_000)
+    expect(await decodeShare(bomb)).toBeNull()
   })
 
   it('builds the full link under the app base', () => {

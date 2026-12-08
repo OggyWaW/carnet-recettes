@@ -26,10 +26,37 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
   return bytes
 }
 
-async function through(bytes: BodyInit, stream: CompressionStream | DecompressionStream): Promise<Uint8Array<ArrayBuffer>> {
+async function through(bytes: BodyInit, stream: CompressionStream | DecompressionStream, maxBytes = Infinity): Promise<Uint8Array<ArrayBuffer>> {
   // Response plutôt que Blob.stream() : même résultat, et disponible partout (tests compris).
-  return new Uint8Array(await new Response(new Response(bytes).body!.pipeThrough(stream)).arrayBuffer())
+  const reader = new Response(bytes).body!.pipeThrough(stream).getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.length
+    // Un lien trafiqué peut se décompresser en des Go de texte : on s'arrête bien avant.
+    if (size > maxBytes) {
+      await reader.cancel()
+      throw new Error('trop gros')
+    }
+    parts.push(value)
+  }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const p of parts) {
+    out.set(p, at)
+    at += p.length
+  }
+  return out
 }
+
+/** Limites d'un lien reçu : une vraie recette fait quelques Ko, sa photo quelques dizaines. */
+const MAX_PACKED = 50_000
+const MAX_JSON = 500_000
+const MAX_PHOTO = 300_000
+const UNITS: readonly unknown[] = ['g', 'ml', 'piece', 'cas', 'cac']
+const isOptional = <T,>(v: unknown, check: (v: unknown) => v is T) => v === undefined || check(v)
 
 const isText = (v: unknown): v is string => typeof v === 'string'
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -50,9 +77,18 @@ function isShared(r: unknown): r is Shared {
     Array.isArray(equipment) &&
     equipment.every(isText) &&
     Array.isArray(ingredients) &&
-    ingredients.every((i) => isObject(i) && isText(i.id) && isText(i.label) && isNumber(i.quantity) && isText(i.unit)) &&
+    ingredients.every(
+      (i) =>
+        isObject(i) &&
+        isText(i.id) &&
+        isText(i.label) &&
+        isNumber(i.quantity) &&
+        UNITS.includes(i.unit) &&
+        isOptional(i.ciqualCode, isText) &&
+        isOptional(i.gramsPerUnit, isNumber),
+    ) &&
     Array.isArray(steps) &&
-    steps.every((s) => isObject(s) && isText(s.id) && isText(s.text))
+    steps.every((s) => isObject(s) && isText(s.id) && isText(s.text) && isOptional(s.timerSec, isNumber))
   )
 }
 
@@ -75,13 +111,22 @@ function imageType(bytes: Uint8Array): string {
 export async function decodeShare(data: string): Promise<{ recipe: Recipe; photo?: Blob } | null> {
   try {
     const [packed, photoPart, ...rest] = data.split('.')
-    if (!packed || rest.length > 0) return null
-    const json: unknown = JSON.parse(new TextDecoder().decode(await through(fromBase64Url(packed), new DecompressionStream('deflate-raw'))))
+    if (!packed || rest.length > 0 || packed.length > MAX_PACKED || (photoPart?.length ?? 0) > (MAX_PHOTO * 4) / 3 + 4) return null
+    const json: unknown = JSON.parse(new TextDecoder().decode(await through(fromBase64Url(packed), new DecompressionStream('deflate-raw'), MAX_JSON)))
     if (!isObject(json) || json.v !== VERSION || !isShared(json.r)) return null
     const r = json.r
+    // Seuls les champs vérifiés passent : rien d'autre venu du lien n'entre dans la recette.
     const recipe: Recipe = {
-      ...r,
+      name: r.name,
       remarks: isText(r.remarks) ? r.remarks : '',
+      servings: r.servings,
+      prepMin: r.prepMin,
+      cookMin: r.cookMin,
+      restMin: r.restMin,
+      tags: r.tags,
+      equipment: r.equipment,
+      ingredients: r.ingredients.map(({ id, label, quantity, unit, ciqualCode, gramsPerUnit }) => ({ id, label, quantity, unit, ciqualCode, gramsPerUnit })),
+      steps: r.steps.map(({ id, text, timerSec }) => ({ id, text, timerSec })),
       sourceUrl: isText(r.sourceUrl) ? r.sourceUrl : undefined,
       id: 'partage',
       status: 'approuvee',
