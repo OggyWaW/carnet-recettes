@@ -71,3 +71,10 @@
   color: var(--color-muted);
   white-space: nowrap;
 }
+
+.manual-entry__error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-danger);
+}

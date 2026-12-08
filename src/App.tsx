@@ -11,6 +11,7 @@ import { RecipeEdit } from './pages/RecipeEdit'
 import { RecipeList } from './pages/RecipeList'
 import { Settings } from './pages/Settings'
 import { Shopping } from './pages/Shopping'
+import { Tracking } from './pages/Tracking'
 import { Week } from './pages/Week'
 import { useAppUpdate } from './hooks/useAppUpdate'
 import { useJournalCopy } from './hooks/useJournalCopy'
@@ -42,7 +43,7 @@ export default function App() {
         <Route path="/recette/:id/cuisine" element={<CookingMode />} />
         <Route path="/courses" element={<Shopping />} />
         <Route path="/reglages" element={<Settings />} />
-        <Route path="/suivi" element={<Placeholder title="Suivi" />} />
+        <Route path="/suivi" element={<Tracking />} />
         <Route path="/suivi/profil" element={<Placeholder title="Mon profil" />} />
         <Route path="/journee/:date" element={<Day />} />
         <Route path="*" element={<Placeholder title="Page introuvable" />} />

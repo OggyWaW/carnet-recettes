@@ -1,0 +1,44 @@
+.weight-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.weight-chart__axis {
+  stroke: var(--color-border-soft);
+  stroke-width: 1;
+}
+
+.weight-chart__label {
+  font-size: 10px;
+  fill: var(--color-muted);
+}
+
+.weight-chart__average {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.weight-chart__point {
+  fill: var(--color-primary);
+  cursor: pointer;
+  outline: none;
+}
+
+.weight-chart__point .weight-chart__hit {
+  fill: transparent;
+}
+
+.weight-chart__point:focus-visible .weight-chart__hit {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+.weight-chart__empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-muted);
+}

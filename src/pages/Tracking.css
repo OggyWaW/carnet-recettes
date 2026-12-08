@@ -1,0 +1,154 @@
+/* Suivi : trois cartes sobres, poids, semaine, profil. */
+.tracking {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tracking__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tracking__settings {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.tracking__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.tracking__card h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.tracking__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.tracking__big {
+  margin: 0;
+  font-size: 18px;
+}
+
+.tracking__big strong {
+  font-size: 26px;
+}
+
+.tracking__muted {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.tracking__segmented {
+  display: flex;
+  align-self: center;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.tracking__segmented button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.tracking__segmented button[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.tracking__week-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.tracking__week-nav button {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.tracking__bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tracking__bar {
+  min-height: 36px;
+  display: grid;
+  grid-template-columns: 52px 1fr 88px;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-ink);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.tracking__bar-track {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.tracking__bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--color-ink);
+}
+
+.tracking__bar--planned .tracking__bar-track span {
+  background: var(--color-border-soft);
+}
+
+.tracking__bar-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tracking__profile {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  text-decoration: none;
+  font-size: 18px;
+}
+
+.tracking__profile > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

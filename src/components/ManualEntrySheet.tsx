@@ -1,14 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { addManualEntry, removeEntry, updateManualEntry } from '../data/tracking'
 import { MOMENT_LABELS, type JournalEntry, type Moment, type PortionValues } from '../domain/tracking'
+import { parseDecimal } from '../domain/trackingFormat'
 import { BottomSheet } from './BottomSheet'
 import './ManualEntrySheet.css'
-
-/** « 12,5 » ou « 12.5 » ; vide → undefined ; NaN si illisible. */
-export function parseDecimal(text: string): number | undefined {
-  const t = text.trim().replace(',', '.')
-  return t === '' ? undefined : Number(t)
-}
 
 const show = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','))
 

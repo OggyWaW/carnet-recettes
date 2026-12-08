@@ -15,3 +15,9 @@ export function portionLabel(portions: number): string {
 
 /** « 78,4 » */
 export const formatKg = (kg: number) => kg.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** « 12,5 » ou « 12.5 » ; vide → undefined ; NaN si illisible. */
+export function parseDecimal(text: string): number | undefined {
+  const t = text.trim().replace(',', '.')
+  return t === '' ? undefined : Number(t)
+}
