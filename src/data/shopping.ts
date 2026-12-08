@@ -14,7 +14,8 @@ import { EMPTY_WEEK, type WeekState } from '../domain/week'
 import { notifyLocalChange } from './changes'
 import { db } from './db'
 
-const KEY = 'shopping'
+export const SHOPPING_KEY = 'shopping'
+const KEY = SHOPPING_KEY
 
 export async function getShopping(): Promise<ShoppingState> {
   const row = await db.meta.get(KEY)
