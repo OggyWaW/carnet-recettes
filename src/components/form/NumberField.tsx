@@ -7,6 +7,8 @@ interface Props {
   /** undefined quand le champ est vidé. */
   onChange: (n: number | undefined) => void
   hint?: string
+  /** Valeur montrée en grisé quand le champ est vide. */
+  placeholder?: string
   className?: string
 }
 
@@ -14,7 +16,7 @@ interface Props {
  * Champ numérique tolérant la virgule. Le texte saisi reste tel quel pendant la frappe
  * (« 1, » ne devient pas « 1 ») ; remonter le composant (key) pour forcer une nouvelle valeur.
  */
-export function NumberField({ label, value, onChange, hint, className }: Props) {
+export function NumberField({ label, value, onChange, hint, placeholder, className }: Props) {
   const id = useId()
   const [text, setText] = useState(value === undefined ? '' : formatDecimal(value))
   return (
@@ -26,6 +28,7 @@ export function NumberField({ label, value, onChange, hint, className }: Props) 
         inputMode="decimal"
         autoComplete="off"
         value={text}
+        placeholder={placeholder}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(e) => {
           setText(e.target.value)

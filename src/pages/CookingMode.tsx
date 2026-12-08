@@ -8,6 +8,7 @@ import { formatClock } from '../domain/time'
 import type { Recipe } from '../domain/types'
 import { formatQuantity, scaleQuantity } from '../domain/units'
 import { useBack } from '../hooks/useBack'
+import { stepTimerSec } from '../domain/stepTimer'
 import { useTimers } from '../hooks/useTimers'
 import { useWakeLock } from '../hooks/useWakeLock'
 import './CookingMode.css'
@@ -52,7 +53,8 @@ function CookingView({ recipe }: { recipe: Recipe }) {
   const leave = useBack(`/recette/${recipe.id}${partsQuery(servings, recipe.servings)}`)
   const [index, setIndex] = useState(0)
   const [message, setMessage] = useState('')
-  const durations = useMemo(() => recipe.steps.map((s) => s.timerSec), [recipe.steps])
+  // Minuteur réglé à la main, sinon la durée écrite dans l’étape : toutes les recettes en ont un au même endroit.
+  const durations = useMemo(() => recipe.steps.map(stepTimerSec), [recipe.steps])
   const timers = useTimers(durations, (i) => {
     playAlarm()
     setMessage(`Minuteur de l’étape ${i + 1} terminé`)
@@ -88,7 +90,7 @@ function CookingView({ recipe }: { recipe: Recipe }) {
         <p className="cooking__text">{scaleStepText(step.text, factor)}</p>
       </section>
 
-      {step.timerSec ? (
+      {durations[index] ? (
         <section className={`cooking__timer${timer.done ? ' is-done' : ''}`} aria-label="Minuteur">
           <div>
             <div className="cooking__timer-label">{timer.done ? 'Terminé' : 'Minuteur'}</div>
@@ -106,7 +108,7 @@ function CookingView({ recipe }: { recipe: Recipe }) {
                 {timer.done ? 'Relancer' : 'Démarrer'}
               </button>
             )}
-            {(timer.running || timer.remaining !== step.timerSec) && !timer.done && (
+            {(timer.running || timer.remaining !== durations[index]) && !timer.done && (
               <button type="button" className="cooking__reset" onClick={() => timers.reset(index)}>
                 Réinitialiser
               </button>

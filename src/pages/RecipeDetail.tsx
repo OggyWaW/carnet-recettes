@@ -12,6 +12,7 @@ import { addToShopping } from '../data/shopping'
 import { SPACE_PATH } from '../domain/labels'
 import { useBack } from '../hooks/useBack'
 import { partsQuery, readServings } from '../domain/servings'
+import { timerFromText } from '../domain/stepTimer'
 import { scaleStepText } from '../domain/stepText'
 import { formatDuration, totalMinutes } from '../domain/time'
 import type { Recipe } from '../domain/types'
@@ -220,7 +221,8 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
                 <li key={s.id}>
                   <span>
                     {scaleStepText(s.text, factor)}
-                    {s.timerSec ? <span className="recipe-detail__timer"> ({formatDuration(Math.round(s.timerSec / 60))})</span> : null}
+                    {/* Durée rappelée seulement si le texte ne la donne pas déjà. */}
+                    {s.timerSec && !timerFromText(s.text) ? <span className="recipe-detail__timer"> ({formatDuration(Math.round(s.timerSec / 60))})</span> : null}
                   </span>
                 </li>
               ))}

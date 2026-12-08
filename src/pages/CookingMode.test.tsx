@@ -86,6 +86,13 @@ describe('CookingMode', () => {
     expect(await screen.findByText('Fiche')).toBeInTheDocument()
   })
 
+  it('offers a timer for a duration written in the step', async () => {
+    await db.recipes.put({ ...CURRY, steps: [{ id: 's', text: 'Enfourner 35 min.' }] })
+    renderCooking()
+    expect(await screen.findByTestId('clock')).toHaveTextContent('35:00')
+    expect(screen.getByRole('button', { name: 'Démarrer le minuteur' })).toBeInTheDocument()
+  })
+
   it('Terminer goes back to the recipe without stacking history', async () => {
     const user = userEvent.setup()
     const router = createMemoryRouter(

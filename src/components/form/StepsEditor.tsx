@@ -1,4 +1,6 @@
 import type { Step } from '../../domain/types'
+import { timerFromText } from '../../domain/stepTimer'
+import { formatDecimal } from '../../domain/number'
 import { NumberField } from './NumberField'
 
 interface Props {
@@ -11,6 +13,12 @@ function move<T>(list: T[], from: number, to: number): T[] {
   const [item] = copy.splice(from, 1)
   copy.splice(to, 0, item)
   return copy
+}
+
+/** Durée lue dans le texte, en minutes, pour le champ minuteur laissé vide. */
+function autoMinutes(text: string): string | undefined {
+  const sec = timerFromText(text)
+  return sec ? formatDecimal(Math.round((sec / 60) * 10) / 10) : undefined
 }
 
 export function StepsEditor({ steps, onChange }: Props) {
@@ -34,6 +42,8 @@ export function StepsEditor({ steps, onChange }: Props) {
                 className="steps-editor__timer"
                 label={`Minuteur de l’étape ${i + 1} (min)`}
                 value={s.timerSec ? s.timerSec / 60 : undefined}
+                // Vide : le minuteur reprend la durée écrite dans l’étape, montrée en grisé.
+                placeholder={autoMinutes(s.text)}
                 onChange={(n) => update(i, { ...s, timerSec: n ? Math.round(n * 60) : undefined })}
               />
               <div className="steps-editor__buttons">

@@ -27,12 +27,16 @@ function find(words) {
   for (const f of foods.values()) if (ws.every((w) => plain(f.name).includes(w))) console.log(`${f.code}\t${f.kcal} kcal\t${f.name}`)
 }
 
-async function build(only) {
+/** Catalogue : lots numérotés, recettes à tester. `mine` : les recettes maîtrisées de l'utilisateur. */
+const CATALOGUE = { pattern: /^lot-\d+\.mjs$/, prefix: 'catalogue', status: 'a-tester', out: OUT }
+const MINE = { pattern: /^mes-recettes\.mjs$/, prefix: 'perso', status: 'approuvee', out: join(ROOT, 'public', 'import', 'mes-recettes.json') }
+
+async function build(only, { pattern, prefix, status, out } = CATALOGUE) {
   const vite = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' })
   try {
     const { computeNutrition } = await vite.ssrLoadModule('/src/domain/nutrition.ts')
     const { toGrams } = await vite.ssrLoadModule('/src/domain/units.ts')
-    const files = readdirSync(SOURCES).filter((f) => /^lot-\d+\.mjs$/.test(f) && (only.length === 0 || only.includes(f)))
+    const files = readdirSync(SOURCES).filter((f) => pattern.test(f) &&(only.length === 0 || only.includes(f)))
     const now = new Date().toISOString()
     const recipes = []
     const errors = []
@@ -45,7 +49,7 @@ async function build(only) {
         const fail = (msg) => errors.push(`${where} : ${msg}`)
         if (seen.has(src.n)) fail('numéro déjà utilisé')
         seen.add(src.n)
-        const id = `catalogue-${String(src.n).padStart(3, '0')}`
+        const id = `${prefix}-${String(src.n).padStart(3, '0')}`
         const ingredients = src.ingredients.map(([label, quantity, unit, ciqualCode, gramsPerUnit], i) => {
           if (!UNITS.has(unit)) fail(`unité inconnue « ${unit} » pour ${label}`)
           if (!(quantity > 0)) fail(`quantité invalide pour ${label}`)
@@ -64,7 +68,7 @@ async function build(only) {
         const recipe = {
           id,
           name: src.name,
-          status: 'a-tester',
+          status,
           remarks: src.remarks ?? '',
           servings: src.servings,
           prepMin: src.prep,
@@ -88,9 +92,9 @@ async function build(only) {
       process.exitCode = 1
       return
     }
-    mkdirSync(dirname(OUT), { recursive: true })
-    writeFileSync(OUT, JSON.stringify(recipes))
-    console.log(`\n${recipes.length} recettes prêtes : ${OUT}`)
+    mkdirSync(dirname(out), { recursive: true })
+    writeFileSync(out, JSON.stringify(recipes))
+    console.log(`\n${recipes.length} recettes prêtes : ${out}`)
   } finally {
     await vite.close()
   }
@@ -99,4 +103,5 @@ async function build(only) {
 const [command, ...args] = process.argv.slice(2)
 if (command === 'find') find(args)
 else if (command === 'build') await build(args)
+else if (command === 'mine') await build([], MINE)
 else console.log('Usage : node scripts/catalogue.mjs find <mots> | build [lot-01.mjs ...]')
