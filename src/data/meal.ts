@@ -17,7 +17,7 @@ export async function saveMealChange(target: MealTarget, change: MealChange | nu
   const foods = await loadFoods().catch(() => undefined)
   await db.transaction('rw', db.meta, db.recipes, async () => {
     const [week, tracking, shopping, recipes] = await Promise.all([getWeek(), getTracking(), getShopping(), db.recipes.toArray()])
-    const next = applyMealChange({ week, tracking, shopping }, target, change, new Map(recipes.map((r) => [r.id, r])), foods, today)
+    const next = applyMealChange({ week, tracking, shopping }, target, change, new Map(recipes.map((r) => [r.id, r])), foods)
     if (next.week !== week) await db.meta.put({ key: WEEK_KEY, value: { slots: pruneSlots(next.week.slots, today) } })
     if (next.tracking !== tracking) await putTracking(next.tracking)
     if (next.shopping !== shopping) await db.meta.put({ key: SHOPPING_KEY, value: next.shopping })

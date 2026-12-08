@@ -14,6 +14,7 @@ export function ManualEntrySheet({
   entry,
   recents = [],
   initialName = '',
+  replaceId,
   onClose,
 }: {
   date: string
@@ -23,6 +24,8 @@ export function ManualEntrySheet({
   recents?: JournalEntry[]
   /** Nom déjà tapé ailleurs (aliment introuvable dans la table). */
   initialName?: string
+  /** Ligne (un aliment de la table) que cette saisie remplace au lieu de s'y ajouter. */
+  replaceId?: string
   onClose: () => void
 }) {
   const [name, setName] = useState(entry?.name ?? initialName)
@@ -53,6 +56,7 @@ export function ManualEntrySheet({
     if (values.carbs !== undefined) perPortion.carbs = values.carbs
     if (values.fat !== undefined) perPortion.fat = values.fat
     if (entry) await updateManualEntry(entry.id, { name: name.trim(), values: perPortion })
+    else if (replaceId) await updateManualEntry(replaceId, { name: name.trim(), values: perPortion })
     else await addManualEntry({ date, moment, name: name.trim(), values: perPortion })
     onClose()
   }

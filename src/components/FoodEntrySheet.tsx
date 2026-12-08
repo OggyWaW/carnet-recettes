@@ -85,7 +85,9 @@ export function FoodEntrySheet({
           <p className="food-entry__values" role="status">
             {result
               ? `${formatKcal(result.values.kcal)} kcal · P ${formatGrams(result.values.protein ?? 0)} g · G ${formatGrams(result.values.carbs ?? 0)} g · L ${formatGrams(result.values.fat ?? 0)} g`
-              : 'Indique le poids pour calculer les calories.'}
+              : loaded
+                ? 'Indique le poids pour calculer les calories.'
+                : 'La table des aliments n’est pas encore chargée : il faut une connexion la première fois.'}
           </p>
           <div className="manual-entry__buttons">
             {entry && (

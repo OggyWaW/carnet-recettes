@@ -166,9 +166,21 @@ describe('a meal changed for one day', () => {
     expect(dayLines(state(e), week({ ...slot('a', '2026-12-08'), ...half }), '2026-12-08', RECIPES, FOODS)[0]).toMatchObject({ kcal: 500, modified: true })
   })
 
-  it('freezes a past modified meal with its modified values', () => {
-    const next = copyPastDays(EMPTY_TRACKING, week({ ...slot('a', '2026-12-07'), ...half }), '2026-12-08', RECIPES, FOODS)
+  it('freezes a past modified meal with its modified values, its own copy and the stamp of the change', () => {
+    const changed = { ...slot('a', '2026-12-07'), ...half, updatedAt: '2026-12-07T20:00:00.000Z' }
+    const next = copyPastDays(EMPTY_TRACKING, week(changed), '2026-12-08', RECIPES, FOODS)
     expect(next.entries[0].perPortion).toMatchObject({ kcal: 250 })
+    expect(next.entries[0]).toMatchObject(half)
+    // Plus récente qu'une copie faite sur un appareil qui n'avait pas encore la modification.
+    expect(next.entries[0].updatedAt).toBe(changed.updatedAt)
+    // Le créneau parti de la Semaine, la ligne reste modifiée.
+    expect(dayLines(next, week(), '2026-12-07', RECIPES, FOODS)[0]).toMatchObject({ kcal: 250, modified: true })
+  })
+
+  it('ignores the change of a deleted slot', () => {
+    const e = entry({ id: 'slot:a', slotId: 'a', recipeId: 'r', perPortion: { kcal: 500 } })
+    const gone = { ...slot('a', '2026-12-08'), ...half, deletedAt: '2026-12-08T09:00:00.000Z' }
+    expect(dayLines(state(e), week(gone), '2026-12-08', RECIPES, FOODS)[0].modified).toBe(false)
   })
 
   it('computes a hand-added recipe line from its own ingredients', () => {

@@ -1,4 +1,4 @@
-import { mealChangeOf, mealRecipe, portionValues } from './meal'
+import { mealChangeOf, mealRecipe, portionValues, type MealChange } from './meal'
 import type { Food, IngredientLine, Recipe, Unit } from './types'
 import type { WeekState } from './week'
 
@@ -115,7 +115,7 @@ type MealSource = Pick<JournalEntry, 'slotId' | 'ingredients' | 'baseServings'>
 
 /** Modification d'un repas : celle de son créneau s'il existe encore, sinon celle portée par la ligne. */
 function changeFor(source: MealSource, week: WeekState) {
-  const slot = source.slotId ? week.slots.find((s) => s.id === source.slotId) : undefined
+  const slot = source.slotId ? week.slots.find((s) => s.id === source.slotId && !s.deletedAt) : undefined
   return mealChangeOf(slot) ?? mealChangeOf(source)
 }
 
@@ -249,7 +249,7 @@ export function copyPastDays(
     const live = liveValues(recipes.get(e.recipeId), e, week, foods)
     if (!live) return e
     changed = true
-    const frozen: JournalEntry = { ...e, perPortion: live.values, updatedAt: plusOneMs(e.updatedAt) }
+    const frozen: JournalEntry = { ...withMealChange(e, changeFor(e, week)), perPortion: live.values, updatedAt: plusOneMs(e.updatedAt) }
     if (live.incomplete) frozen.incomplete = true
     return frozen
   })
@@ -271,12 +271,20 @@ export function copyPastDays(
       name: recipe.name,
       portions: 1,
       perPortion: live.values,
-      updatedAt: COPY_STAMP,
+      // Repas modifié : la copie date de sa modification, pour l'emporter sur une copie faite ailleurs avant que la modification n'arrive.
+      updatedAt: mealChangeOf(s) ? s.updatedAt : COPY_STAMP,
     }
     if (live.incomplete) copy.incomplete = true
+    const mealChange = mealChangeOf(s)
+    if (mealChange) Object.assign(copy, mealChange)
     entries.push(copy)
   }
   return changed ? { ...state, entries } : state
+}
+
+/** La ligne figée garde sa propre copie de la modification : le créneau finit par partir de la Semaine. */
+function withMealChange(e: JournalEntry, change: MealChange | undefined): JournalEntry {
+  return change ? { ...e, ingredients: change.ingredients, baseServings: change.baseServings } : e
 }
 
 /** Ligne qui suit encore un créneau du planning (pas figée) alors que ce créneau a été retiré. */

@@ -30,13 +30,21 @@ async function update(change: (s: ShoppingState) => ShoppingState): Promise<void
   notifyLocalChange()
 }
 
+/** Une recette à envoyer : un repas modifié (`slotId`), ou les créneaux de la Semaine qu'elle regroupe (`slotIds`). */
+export interface ShoppingItemToSend {
+  recipe: Recipe
+  servings: number
+  slotId?: string
+  slotIds?: string[]
+}
+
 /** Ajoute les recettes (ou change leurs parts) et décoche leurs articles : ils sont à racheter. */
-export function addManyToShopping(items: { recipe: Recipe; servings: number; slotId?: string }[], week: WeekState = EMPTY_WEEK): Promise<void> {
+export function addManyToShopping(items: ShoppingItemToSend[], week: WeekState = EMPTY_WEEK): Promise<void> {
   const slots = new Map(week.slots.map((s) => [s.id, s]))
   return update((s) => {
     let next = s
-    for (const { recipe, servings, slotId } of items) {
-      next = setEntry(next, { recipeId: recipe.id, slotId }, servings)
+    for (const { recipe, servings, slotId, slotIds } of items) {
+      next = setEntry(next, { recipeId: recipe.id, slotId, slotIds }, servings)
       const bought = slotId ? mealRecipe(recipe, mealChangeOf(slots.get(slotId))) : recipe
       for (const line of bought.ingredients) {
         const key = itemKey(line)

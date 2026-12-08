@@ -5,7 +5,9 @@ import { onLocalChange } from './changes'
 import { db } from './db'
 import { loadFoods } from './foods'
 import {
+  addFoodEntry,
   addManualEntry,
+  updateManualEntry,
   getTracking,
   recentManualEntries,
   removeWeight,
@@ -29,6 +31,16 @@ describe('tracking storage', () => {
     vi.mocked(loadFoods).mockResolvedValue(FOOD_MAP)
   })
   afterEach(() => vi.useRealTimers())
+
+  it('replaces a food line by a hand entry without keeping both', async () => {
+    await addFoodEntry({ date: '2026-12-08', moment: 'soir', name: 'Pâtes', food: { code: 'x', quantity: 50, unit: 'g' }, values: { kcal: 80 } })
+    const [food] = (await getTracking()).entries
+    await updateManualEntry(food.id, { name: 'Pâtes maison', values: { kcal: 120 } })
+    const live = (await getTracking()).entries.filter((e) => !e.deletedAt)
+    expect(live).toHaveLength(1)
+    expect(live[0]).toMatchObject({ name: 'Pâtes maison', perPortion: { kcal: 120 } })
+    expect(live[0]).not.toHaveProperty('food')
+  })
 
   it('gives a planned meal its journal line when its part changes', async () => {
     await setPortions(slotLine, '2026-12-08', 0.5)

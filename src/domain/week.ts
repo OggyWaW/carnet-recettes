@@ -203,6 +203,15 @@ export function weekTotals(
   return totals
 }
 
+/** Créneaux non modifiés de la même fenêtre, par recette : ceux que comptent les parts de `weekTotals`. */
+export function weekSlotIds(state: WeekState, start: string, today: string, recipes: Map<string, Recipe>, days = 7): Map<string, string[]> {
+  const ids = new Map<string, string[]>()
+  for (const s of slotsToBuy(state, start, today, recipes, days)) {
+    if (!isModified(s)) ids.set(s.recipeId, [...(ids.get(s.recipeId) ?? []), s.id])
+  }
+  return ids
+}
+
 /** Repas modifiés de la même fenêtre : chacun part aux Courses avec ses propres ingrédients. */
 export function modifiedSlots(state: WeekState, start: string, today: string, recipes: Map<string, Recipe>, days = 7): PlannedSlot[] {
   return slotsToBuy(state, start, today, recipes, days).filter(isModified)

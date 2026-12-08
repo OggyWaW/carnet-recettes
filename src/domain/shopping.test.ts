@@ -144,6 +144,7 @@ describe('a meal changed for one day', () => {
       expect(find(aggregate([slotEntry], recipes, FOOD_MAP, s), 'Pois chiches cuits', 'g')?.quantity).toBe(480)
     }
     expect(shoppingName(slotEntry, CURRY, new Map())).toBe(CURRY.name)
+    expect(shoppingName(slotEntry, CURRY, plain)).toBe(CURRY.name)
   })
 
   it('keys entries by slot so a recipe entry and a slot entry live side by side', () => {

@@ -32,14 +32,17 @@ describe('saveMealChange', () => {
   })
 
   it('sends a modified meal to Courses apart from the other meals of its recipe', async () => {
-    await planRecipe({ date: '2026-12-09', meal: 'soir', recipeId: 'curry', servings: 4 })
+    const first = await planRecipe({ date: '2026-12-09', meal: 'soir', recipeId: 'curry', servings: 4 })
     const id = await planRecipe({ date: '2026-12-10', meal: 'soir', recipeId: 'curry', servings: 2 })
     await saveMealChange({ slotId: id }, NO_COCO, '2026-12-08')
-    expect(await sendWeekToShopping('2026-12-07', '2026-12-08')).toBe(2)
+    // Un repas modifié reste la même recette : une seule recette envoyée.
+    expect(await sendWeekToShopping('2026-12-07', '2026-12-08')).toBe(1)
     const live = (await getShopping()).entries.filter((e) => !e.deletedAt)
     expect(live.map((e) => [e.slotId ?? e.recipeId, e.servings])).toEqual([
       ['curry', 4],
       [id, 2],
     ])
+    // Les parts de la recette disent de quels repas elles viennent : seuls ceux-là pourront en sortir.
+    expect(live[0].slotIds).toEqual([first])
   })
 })

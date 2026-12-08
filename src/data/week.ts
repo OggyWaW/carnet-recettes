@@ -8,14 +8,14 @@ import {
   modifiedSlots,
   setSlotServings,
   weekTotals,
+  weekSlotIds,
   type PlannedSlot,
   type WeekState,
 } from '../domain/week'
-import type { Recipe } from '../domain/types'
 import { notifyLocalChange } from './changes'
 import { db } from './db'
 import { entryKey, liveEntries } from '../domain/shopping'
-import { addManyToShopping, getShopping } from './shopping'
+import { addManyToShopping, getShopping, type ShoppingItemToSend } from './shopping'
 
 export const WEEK_KEY = 'semaine'
 
@@ -51,16 +51,22 @@ export async function sendWeekToShopping(start: string, today: string, days = 7)
   const week = await getWeek()
   const totals = weekTotals(week, start, today, recipes, days)
   const modified = modifiedSlots(week, start, today, recipes, days)
+  const ids = weekSlotIds(week, start, today, recipes, days)
   const items = [
-    ...[...totals].map(([id, servings]): { recipe: Recipe; servings: number; slotId?: string } => ({ recipe: recipes.get(id)!, servings })),
-    ...modified.map((s) => ({ recipe: recipes.get(s.recipeId)!, servings: s.servings, slotId: s.id })),
+    ...[...totals].map(([id, servings]): ShoppingItemToSend => ({ recipe: recipes.get(id)!, servings, slotIds: ids.get(id) })),
+    ...modified.map((s): ShoppingItemToSend => ({ recipe: recipes.get(s.recipeId)!, servings: s.servings, slotId: s.id })),
   ]
   if (items.length === 0) return 0
   // Une recette (ou un repas modifié) déjà dans Courses avec les mêmes parts n'est pas renvoyée : ses articles cochés le restent.
-  const current = new Map(liveEntries(await getShopping()).map((e) => [entryKey(e), e.servings]))
-  const changed = items.filter((i) => current.get(entryKey({ recipeId: i.recipe.id, slotId: i.slotId })) !== i.servings)
+  const sameSlots = (a: string[] = [], b: string[] = []) => a.length === b.length && a.every((id) => b.includes(id))
+  const current = new Map(liveEntries(await getShopping()).map((e) => [entryKey(e), e]))
+  const changed = items.filter((i) => {
+    const e = current.get(entryKey({ recipeId: i.recipe.id, slotId: i.slotId }))
+    return e?.servings !== i.servings || !sameSlots(e.slotIds, i.slotIds)
+  })
   if (changed.length > 0) await addManyToShopping(changed, week)
-  return items.length
+  // Un repas modifié reste la même recette : il ne compte pas une fois de plus.
+  return new Set(items.map((i) => i.recipe.id)).size
 }
 
 /** Planning réactif ; undefined pendant le premier chargement. */

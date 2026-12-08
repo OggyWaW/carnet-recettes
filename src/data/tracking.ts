@@ -95,7 +95,11 @@ export function addRecipeEntry(input: { date: string; moment: Moment; recipeId: 
 }
 
 export function updateManualEntry(id: string, input: { name: string; values: PortionValues }): Promise<void> {
-  return update((s) => (s.entries.some((e) => e.id === id) ? upsertEntry(s, id, (old) => ({ ...old!, name: input.name, perPortion: input.values })) : s))
+  return update((s) => (s.entries.some((e) => e.id === id) ? upsertEntry(s, id, (old) => {
+        // Une saisie à la main n'a pas d'aliment de la table : remplacer un aliment par une saisie le retire.
+        const { food: _food, incomplete: _incomplete, ...rest } = old!
+        return { ...rest, name: input.name, perPortion: input.values }
+      }) : s))
 }
 
 export function removeEntry(id: string): Promise<void> {

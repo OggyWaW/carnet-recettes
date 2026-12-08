@@ -59,7 +59,7 @@ export function Day() {
 
 type Sheet =
   | { kind: 'choice' | 'recipe' | 'food'; moment: Moment }
-  | { kind: 'manual'; moment: Moment; name?: string }
+  | { kind: 'manual'; moment: Moment; name?: string; replaceId?: string }
   | { kind: 'edit'; id: string }
   | { kind: 'meal'; line: DayLine }
 
@@ -192,6 +192,7 @@ function DayView({ date, onBack }: { date: string; onBack: () => void }) {
           date={date}
           moment={sheet.moment}
           initialName={sheet.name}
+          replaceId={sheet.replaceId}
           recents={recentManualEntries(state)}
           onClose={() => setSheet(null)}
         />
@@ -202,7 +203,7 @@ function DayView({ date, onBack }: { date: string; onBack: () => void }) {
           moment={editing.moment}
           entry={editing}
           onClose={() => setSheet(null)}
-          onManual={(name) => setSheet({ kind: 'manual', moment: editing.moment, name })}
+          onManual={(name) => setSheet({ kind: 'manual', moment: editing.moment, name, replaceId: editing.id })}
         />
       )}
       {meal && <MealSheet target={meal.target} recipe={meal.recipe} change={meal.change} onClose={() => setSheet(null)} />}

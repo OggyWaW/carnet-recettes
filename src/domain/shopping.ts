@@ -10,6 +10,8 @@ export interface ShoppingEntry {
   recipeId: string
   /** Repas modifié de la Semaine : l'entrée suit ses ingrédients du jour, à part des autres repas de la recette. */
   slotId?: string
+  /** Créneaux de la Semaine compris dans ces parts (envoi depuis la Semaine) : seuls eux peuvent en sortir. */
+  slotIds?: string[]
   servings: number
   updatedAt: string
   deletedAt?: string
@@ -65,7 +67,7 @@ export function entryRecipe(entry: ShoppingEntry, recipe: Recipe, slots: Map<str
 /** Nom affiché d'une entrée : « Quiche (modifiée, jeudi 10) » pour un repas modifié, sinon le nom de la recette. */
 export function shoppingName(entry: ShoppingEntry, recipe: Recipe, slots: Map<string, PlannedSlot>): string {
   const slot = entry.slotId ? slots.get(entry.slotId) : undefined
-  return slot ? `${recipe.name} (modifiée, ${dayLabel(slot.date).toLocaleLowerCase('fr')})` : recipe.name
+  return slot && mealChangeOf(slot) ? `${recipe.name} (modifiée, ${dayLabel(slot.date).toLocaleLowerCase('fr')})` : recipe.name
 }
 
 export function liveEntries(state: ShoppingState): ShoppingEntry[] {
@@ -120,15 +122,16 @@ export function aggregate(
 /** Ajoute la recette (ou le repas modifié) ou change son nombre de parts. */
 export function setEntry(
   state: ShoppingState,
-  target: string | { recipeId: string; slotId?: string },
+  target: string | { recipeId: string; slotId?: string; slotIds?: string[] },
   servings: number,
   now = Date.now(),
 ): ShoppingState {
-  const { recipeId, slotId } = typeof target === 'string' ? { recipeId: target, slotId: undefined } : target
+  const { recipeId, slotId, slotIds } = typeof target === 'string' ? { recipeId: target, slotId: undefined, slotIds: undefined } : target
   const key = entryKey({ recipeId, slotId })
   const existing = state.entries.find((e) => entryKey(e) === key)
   const entry: ShoppingEntry = { recipeId, servings, updatedAt: nextTimestamp(existing?.updatedAt, now) }
   if (slotId) entry.slotId = slotId
+  if (slotIds && slotIds.length > 0) entry.slotIds = slotIds
   return {
     ...state,
     entries: existing ? state.entries.map((e) => (e === existing ? entry : e)) : [...state.entries, entry],
