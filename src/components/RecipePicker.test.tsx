@@ -144,4 +144,18 @@ describe('RecipePicker', () => {
     await user.click(screen.getByRole('button', { name: 'Terminé' }))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('hands each tapped recipe to onPick once, without planning it', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const onPick = vi.fn()
+    render(<RecipePicker date="2026-12-07" meal="midi" label="petit-déj" onClose={vi.fn()} onPick={onPick} />)
+    const picker = screen.getByRole('dialog', { name: 'Choisir des recettes pour lundi 7 petit-déj' })
+    const card = await within(picker).findByRole('button', { name: CURRY.name })
+    await user.click(card)
+    await user.click(card)
+    expect(onPick).toHaveBeenCalledTimes(1)
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'curry' }))
+    expect(screen.getByRole('status')).toHaveTextContent('1 plat ajouté')
+    expect(await live()).toEqual([])
+  })
 })

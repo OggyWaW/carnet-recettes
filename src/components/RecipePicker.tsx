@@ -29,7 +29,24 @@ function meta(recipe: Recipe, foods: Map<string, Food> | undefined): string {
 }
 
 /** Choix de recettes pour un repas : chaque appui ajoute (ou retire) la recette tout de suite. */
-export function RecipePicker({ date, meal, onClose }: { date: string; meal: Meal; onClose: () => void }) {
+/**
+ * Sans `onPick`, chaque appui planifie la recette sur le repas (ou la retire).
+ * Avec `onPick` (Journée), chaque recette touchée est passée à `onPick` une fois, sans toucher au planning.
+ */
+export function RecipePicker({
+  date,
+  meal,
+  label = meal,
+  onClose,
+  onPick,
+}: {
+  date: string
+  meal: Meal
+  /** Nom du moment dans le titre, s'il diffère du repas (« petit-déj »). */
+  label?: string
+  onClose: () => void
+  onPick?: (recipe: Recipe) => void | Promise<void>
+}) {
   const recipes = useRecipes()
   const week = useWeek()
   const foods = useFoods()
@@ -58,7 +75,7 @@ export function RecipePicker({ date, meal, onClose }: { date: string; meal: Meal
       })
   const addedIds = new Map(added)
 
-  const where = `${dayLabel(date).toLocaleLowerCase('fr')} ${meal}`
+  const where = `${dayLabel(date).toLocaleLowerCase('fr')} ${label}`
 
   async function toggle(recipe: Recipe) {
     if (busy.current.has(recipe.id)) return
@@ -66,7 +83,11 @@ export function RecipePicker({ date, meal, onClose }: { date: string; meal: Meal
     try {
       // Lu dans la référence, pas dans le rendu : un appui juste après une écriture voit son résultat.
       const slotId = addedRef.current.get(recipe.id)
-      if (slotId) {
+      if (slotId && onPick) return
+      if (onPick) {
+        await onPick(recipe)
+        addedRef.current.set(recipe.id, recipe.id)
+      } else if (slotId) {
         await unplan(slotId)
         addedRef.current.delete(recipe.id)
       } else {
@@ -101,7 +122,7 @@ export function RecipePicker({ date, meal, onClose }: { date: string; meal: Meal
   )
 
   return (
-    <BottomSheet label={`Choisir des recettes pour ${where}`} title={`${dayLabel(date)} · ${meal}`} tall onClose={onClose} footer={footer}>
+    <BottomSheet label={`Choisir des recettes pour ${where}`} title={`${dayLabel(date)} · ${label}`} tall onClose={onClose} footer={footer}>
       <input
         type="search"
         className="recipe-picker__search"
