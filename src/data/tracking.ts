@@ -5,6 +5,7 @@ import {
   copyPastDays,
   EMPTY_TRACKING,
   type DayLine,
+  type FoodAmount,
   type JournalEntry,
   type Moment,
   type PortionValues,
@@ -74,6 +75,20 @@ export function addManualEntry(input: { date: string; moment: Moment; name: stri
   )
 }
 
+/** Aliment de la table noté à part : une part, valeurs calculées à l'enregistrement. */
+export function addFoodEntry(input: { date: string; moment: Moment; name: string; food: FoodAmount; values: PortionValues }): Promise<void> {
+  const id = crypto.randomUUID()
+  return update((s) =>
+    upsertEntry(s, id, () => ({ id, date: input.date, moment: input.moment, name: input.name, portions: 1, food: input.food, perPortion: input.values })),
+  )
+}
+
+export function updateFoodEntry(id: string, input: { name: string; food: FoodAmount; values: PortionValues }): Promise<void> {
+  return update((s) =>
+    s.entries.some((e) => e.id === id) ? upsertEntry(s, id, (old) => ({ ...old!, name: input.name, food: input.food, perPortion: input.values })) : s,
+  )
+}
+
 export function addRecipeEntry(input: { date: string; moment: Moment; recipeId: string; name: string }): Promise<void> {
   const id = crypto.randomUUID()
   return update((s) => upsertEntry(s, id, () => ({ id, ...input, portions: 1 })))
@@ -129,11 +144,30 @@ export function recentManualEntries(state: TrackingState, limit = 8): JournalEnt
   // À date égale, la dernière ajoutée (plus loin dans la liste) d'abord.
   const manual = state.entries
     .map((e, i) => ({ e, i }))
-    .filter(({ e }) => !e.recipeId && !e.deletedAt && e.perPortion)
+    .filter(({ e }) => !e.recipeId && !e.food && !e.deletedAt && e.perPortion)
     .sort((a, b) => b.e.date.localeCompare(a.e.date) || b.i - a.i)
     .map(({ e }) => e)
   for (const e of manual) {
     const key = e.name.trim().toLocaleLowerCase('fr')
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(e)
+    if (result.length === limit) break
+  }
+  return result
+}
+
+/** Derniers aliments notés, sans doublon d'aliment et de quantité, les plus récents d'abord. */
+export function recentFoodEntries(state: TrackingState, limit = 8): JournalEntry[] {
+  const seen = new Set<string>()
+  const result: JournalEntry[] = []
+  const foods = state.entries
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => e.food && !e.deletedAt)
+    .sort((a, b) => b.e.date.localeCompare(a.e.date) || b.i - a.i)
+    .map(({ e }) => e)
+  for (const e of foods) {
+    const key = `${e.food!.code}|${e.food!.quantity}|${e.food!.unit}`
     if (seen.has(key)) continue
     seen.add(key)
     result.push(e)

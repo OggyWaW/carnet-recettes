@@ -6,10 +6,21 @@ interface Props {
   foods: Food[]
   onPickFood: (food: Food) => void
   onPickFree: (label: string) => void
+  /** Textes propres à un autre usage (ex. noter un aliment dans la Journée). */
+  label?: string
+  placeholder?: string
+  freeLabel?: (text: string) => string
 }
 
 /** Saisie d'un ingrédient avec suggestions Ciqual ; un libellé libre reste possible. */
-export function IngredientAdder({ foods, onPickFood, onPickFree }: Props) {
+export function IngredientAdder({
+  foods,
+  onPickFood,
+  onPickFree,
+  label = 'Ajouter un ingrédient',
+  placeholder = 'ex. épinard, farine, œuf',
+  freeLabel = (text) => `Ajouter « ${text} » sans aliment`,
+}: Props) {
   const id = useId()
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)
@@ -28,7 +39,7 @@ export function IngredientAdder({ foods, onPickFood, onPickFree }: Props) {
 
   return (
     <div className="ingredient-adder">
-      <label htmlFor={id}>Ajouter un ingrédient</label>
+      <label htmlFor={id}>{label}</label>
       <input
         id={id}
         role="combobox"
@@ -36,7 +47,7 @@ export function IngredientAdder({ foods, onPickFood, onPickFree }: Props) {
         aria-controls={`${id}-list`}
         aria-activedescendant={options.length > 0 ? `${id}-opt-${active}` : undefined}
         autoComplete="off"
-        placeholder="ex. épinard, farine, œuf"
+        placeholder={placeholder}
         value={text}
         onChange={(e) => {
           setText(e.target.value)
@@ -73,7 +84,7 @@ export function IngredientAdder({ foods, onPickFood, onPickFree }: Props) {
                   {o.food.name} <span className="ingredient-adder__kcal">{o.food.kcal} kcal / 100 g</span>
                 </>
               ) : (
-                `Ajouter « ${o.free} » sans aliment`
+                freeLabel(o.free)
               )}
             </li>
           ))}

@@ -132,6 +132,70 @@ describe('Day', () => {
     expect(total()).toBe('0 kcal prévu')
   })
 
+
+  describe('a food from the table', () => {
+    async function addFood(user: ReturnType<typeof userEvent.setup>, moment: string, quantity: string) {
+      await user.click(screen.getByRole('button', { name: `Ajouter : ${moment}` }))
+      await user.click(screen.getByRole('button', { name: 'Un aliment' }))
+      await user.type(await screen.findByLabelText('Chercher un aliment'), 'Test')
+      await user.click(await screen.findByRole('option', { name: /^Test/ }))
+      const qty = screen.getByLabelText('Quantité')
+      await user.clear(qty)
+      await user.type(qty, quantity)
+    }
+
+    it('adds 50 g of a food with computed values', async () => {
+      const user = userEvent.setup()
+      renderDay()
+      await addFood(user, 'Soir', '50')
+      expect(screen.getByRole('status')).toHaveTextContent('50 kcal · P 5 g')
+      await user.click(screen.getByRole('button', { name: 'Ajouter' }))
+      const soir = screen.getByRole('region', { name: 'Soir' })
+      expect(await within(soir).findByRole('button', { name: 'Test · 50 g' })).toBeInTheDocument()
+      expect(within(soir).getByText('50 kcal')).toBeInTheDocument()
+      expect((await getTracking()).entries[0]).toMatchObject({ food: { code: 'f', quantity: 50, unit: 'g' }, perPortion: { kcal: 50 } })
+    })
+
+    it('keeps « Ajouter » disabled for pieces without a weight', async () => {
+      const user = userEvent.setup()
+      renderDay()
+      await addFood(user, 'Soir', '2')
+      await user.selectOptions(screen.getByLabelText('Unité'), 'pièce')
+      expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled()
+      await user.type(screen.getByLabelText('Poids d’une pièce (g)'), '25')
+      expect(screen.getByRole('button', { name: 'Ajouter' })).toBeEnabled()
+    })
+
+    it('opens the hand entry with the typed name when the food is not in the table', async () => {
+      const user = userEvent.setup()
+      renderDay()
+      await user.click(screen.getByRole('button', { name: 'Ajouter : Soir' }))
+      await user.click(screen.getByRole('button', { name: 'Un aliment' }))
+      await user.type(await screen.findByLabelText('Chercher un aliment'), 'Sauce magique')
+      await user.click(screen.getByRole('option', { name: 'Pas dans la liste ? Saisir « Sauce magique » à la main' }))
+      expect(screen.getByLabelText('Nom')).toHaveValue('Sauce magique')
+    })
+
+    it('offers recent foods and edits a food line', async () => {
+      const user = userEvent.setup()
+      renderDay()
+      await addFood(user, 'Soir', '50')
+      await user.click(screen.getByRole('button', { name: 'Ajouter' }))
+      await user.click(await screen.findByRole('button', { name: 'Test · 50 g' }))
+      const qty = screen.getByLabelText('Quantité')
+      await user.clear(qty)
+      await user.type(qty, '80')
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+      expect(await screen.findByRole('button', { name: 'Test · 80 g' })).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Ajouter : En-cas' }))
+      await user.click(screen.getByRole('button', { name: 'Un aliment' }))
+      const recents = screen.getByRole('region', { name: 'Récents' })
+      await user.click(within(recents).getByRole('button', { name: /Test · 80 g/ }))
+      await user.click(screen.getByRole('button', { name: 'Ajouter' }))
+      expect(await within(screen.getByRole('region', { name: 'En-cas' })).findByRole('button', { name: 'Test · 80 g' })).toBeInTheDocument()
+    })
+  })
   it('explains a date that does not exist', () => {
     renderDay('2026-02-30')
     expect(screen.getByText('Cette date n’existe pas.')).toBeInTheDocument()

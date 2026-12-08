@@ -13,6 +13,7 @@ export function ManualEntrySheet({
   moment,
   entry,
   recents = [],
+  initialName = '',
   onClose,
 }: {
   date: string
@@ -20,9 +21,11 @@ export function ManualEntrySheet({
   /** Ligne à modifier ; absente pour un ajout. */
   entry?: JournalEntry
   recents?: JournalEntry[]
+  /** Nom déjà tapé ailleurs (aliment introuvable dans la table). */
+  initialName?: string
   onClose: () => void
 }) {
-  const [name, setName] = useState(entry?.name ?? '')
+  const [name, setName] = useState(entry?.name ?? initialName)
   const [kcal, setKcal] = useState(show(entry?.perPortion?.kcal))
   const [protein, setProtein] = useState(show(entry?.perPortion?.protein))
   const [carbs, setCarbs] = useState(show(entry?.perPortion?.carbs))

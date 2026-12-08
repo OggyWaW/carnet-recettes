@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BottomSheet } from '../components/BottomSheet'
+import { FoodEntrySheet } from '../components/FoodEntrySheet'
 import { ManualEntrySheet } from '../components/ManualEntrySheet'
 import { RecipePicker } from '../components/RecipePicker'
 import { useRecipes } from '../data/recipes'
-import { addRecipeEntry, recentManualEntries, removeEntry, setPortions, useTracking } from '../data/tracking'
+import { addRecipeEntry, recentFoodEntries, recentManualEntries, removeEntry, setPortions, useTracking } from '../data/tracking'
 import { useWeek } from '../data/week'
 import {
   dayLines,
@@ -16,7 +17,7 @@ import {
   type DayLine,
   type Moment,
 } from '../domain/tracking'
-import { formatGrams, formatKcal, portionLabel } from '../domain/trackingFormat'
+import { foodLabel, formatGrams, formatKcal, portionLabel } from '../domain/trackingFormat'
 import type { Recipe } from '../domain/types'
 import { addDays, EMPTY_WEEK, isDate, longDayLabel } from '../domain/week'
 import { useBack } from '../hooks/useBack'
@@ -53,7 +54,10 @@ export function Day() {
   return <DayView key={date} date={date!} onBack={back} />
 }
 
-type Sheet = { kind: 'choice' | 'recipe' | 'manual'; moment: Moment } | { kind: 'edit'; id: string }
+type Sheet =
+  | { kind: 'choice' | 'recipe' | 'food'; moment: Moment }
+  | { kind: 'manual'; moment: Moment; name?: string }
+  | { kind: 'edit'; id: string }
 
 function DayView({ date, onBack }: { date: string; onBack: () => void }) {
   const today = useToday()
@@ -135,6 +139,9 @@ function DayView({ date, onBack }: { date: string; onBack: () => void }) {
             <button type="button" className="button-primary" onClick={() => setSheet({ kind: 'recipe', moment: sheet.moment })}>
               Une recette
             </button>
+            <button type="button" className="button-secondary" onClick={() => setSheet({ kind: 'food', moment: sheet.moment })}>
+              Un aliment
+            </button>
             <button type="button" className="button-secondary" onClick={() => setSheet({ kind: 'manual', moment: sheet.moment })}>
               Saisir à la main
             </button>
@@ -150,10 +157,34 @@ function DayView({ date, onBack }: { date: string; onBack: () => void }) {
           onClose={() => setSheet(null)}
         />
       )}
-      {sheet?.kind === 'manual' && (
-        <ManualEntrySheet date={date} moment={sheet.moment} recents={recentManualEntries(state)} onClose={() => setSheet(null)} />
+      {sheet?.kind === 'food' && (
+        <FoodEntrySheet
+          date={date}
+          moment={sheet.moment}
+          recents={recentFoodEntries(state)}
+          onClose={() => setSheet(null)}
+          onManual={(name) => setSheet({ kind: 'manual', moment: sheet.moment, name })}
+        />
       )}
-      {sheet?.kind === 'edit' && editing && (
+      {sheet?.kind === 'manual' && (
+        <ManualEntrySheet
+          date={date}
+          moment={sheet.moment}
+          initialName={sheet.name}
+          recents={recentManualEntries(state)}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet?.kind === 'edit' && editing?.food && (
+        <FoodEntrySheet
+          date={date}
+          moment={editing.moment}
+          entry={editing}
+          onClose={() => setSheet(null)}
+          onManual={(name) => setSheet({ kind: 'manual', moment: editing.moment, name })}
+        />
+      )}
+      {sheet?.kind === 'edit' && editing && !editing.food && (
         <ManualEntrySheet date={date} moment={editing.moment} entry={editing} onClose={() => setSheet(null)} />
       )}
     </main>
@@ -167,7 +198,7 @@ function Line({ line, date, onEdit }: { line: DayLine; date: string; onEdit: () 
     <li className={`day__line${eaten ? '' : ' day__line--skipped'}`}>
       {line.manual ? (
         <button type="button" className="day__name day__name--button" onClick={onEdit}>
-          {line.name}
+          {line.food ? foodLabel(line.name, line.food) : line.name}
         </button>
       ) : (
         <span className="day__name">{line.name}</span>

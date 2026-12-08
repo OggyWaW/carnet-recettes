@@ -1,3 +1,5 @@
+import type { FoodAmount } from './tracking'
+import { formatQuantity } from './units'
 /** « 1 950 » : arrondi à l'unité, espaces des milliers à la française. */
 export const formatKcal = (kcal: number) => Math.round(kcal).toLocaleString('fr-FR')
 
@@ -21,3 +23,6 @@ export function parseDecimal(text: string): number | undefined {
   const t = text.trim().replace(',', '.')
   return t === '' ? undefined : Number(t)
 }
+
+/** Ligne affichée d'un aliment : « Pâtes alimentaires, cuites · 50 g ». */
+export const foodLabel = (name: string, food: FoodAmount) => `${name} · ${formatQuantity(food.quantity, food.unit)}`

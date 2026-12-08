@@ -1,0 +1,14 @@
+.food-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.food-entry__values {
+  margin: 0;
+  font-weight: 700;
+}
+
+.food-entry__manual {
+  align-self: flex-start;
+}
