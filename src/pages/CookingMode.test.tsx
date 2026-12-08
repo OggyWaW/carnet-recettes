@@ -93,6 +93,25 @@ describe('CookingMode', () => {
     expect(screen.getByRole('button', { name: 'Démarrer le minuteur' })).toBeInTheDocument()
   })
 
+  it('lists the ingredients a step uses, with the quantity when only this step uses it', async () => {
+    await db.recipes.put({
+      ...CURRY,
+      servings: 2,
+      ingredients: [
+        { id: 'l', label: 'Lardons', quantity: 200, unit: 'g' },
+        { id: 'h', label: 'Huile', quantity: 2, unit: 'cas' },
+        { id: 'p', label: 'Pâtes', quantity: 250, unit: 'g' },
+      ],
+      steps: [
+        { id: 'a', text: 'Chauffer {1 c. à soupe} d’huile et dorer {200 g} de lardons.' },
+        { id: 'b', text: 'Ajouter {1 c. à soupe} d’huile.' },
+      ],
+    })
+    renderCooking()
+    const uses = await screen.findByRole('list', { name: 'Ingrédients de l’étape' })
+    expect([...uses.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Lardons · 200 g', 'Huile'])
+  })
+
   it('Terminer goes back to the recipe without stacking history', async () => {
     const user = userEvent.setup()
     const router = createMemoryRouter(

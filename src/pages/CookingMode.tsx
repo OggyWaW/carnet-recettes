@@ -8,6 +8,7 @@ import { formatClock } from '../domain/time'
 import type { Recipe } from '../domain/types'
 import { formatQuantity, scaleQuantity } from '../domain/units'
 import { useBack } from '../hooks/useBack'
+import { stepIngredients } from '../domain/stepIngredients'
 import { stepTimerSec } from '../domain/stepTimer'
 import { useTimers } from '../hooks/useTimers'
 import { useWakeLock } from '../hooks/useWakeLock'
@@ -55,6 +56,7 @@ function CookingView({ recipe }: { recipe: Recipe }) {
   const [message, setMessage] = useState('')
   // Minuteur réglé à la main, sinon la durée écrite dans l’étape : toutes les recettes en ont un au même endroit.
   const durations = useMemo(() => recipe.steps.map(stepTimerSec), [recipe.steps])
+  const uses = useMemo(() => stepIngredients(recipe.steps, recipe.ingredients), [recipe.steps, recipe.ingredients])
   const timers = useTimers(durations, (i) => {
     playAlarm()
     setMessage(`Minuteur de l’étape ${i + 1} terminé`)
@@ -88,6 +90,17 @@ function CookingView({ recipe }: { recipe: Recipe }) {
           Étape {index + 1} sur {total}
         </span>
         <p className="cooking__text">{scaleStepText(step.text, factor)}</p>
+        {uses[index].length > 0 && (
+          // Ce qu'il faut sortir pour cette étape ; la quantité seulement si l'étape utilise tout l'ingrédient.
+          <ul className="cooking__uses" aria-label="Ingrédients de l’étape">
+            {uses[index].map(({ line, sharedWithOtherSteps }) => (
+              <li key={line.id}>
+                {line.label}
+                {!sharedWithOtherSteps && <span> · {formatQuantity(scaleQuantity(line.quantity, line.unit, factor), line.unit)}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {durations[index] ? (
