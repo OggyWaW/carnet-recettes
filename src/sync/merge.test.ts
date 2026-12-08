@@ -98,3 +98,11 @@ describe('mergeTracking', () => {
     expect(mergeTracking({ weights: [w(78, 10)], entries: [] }, { weights: [w(79, 11)], entries: [] }).weights).toEqual([w(79, 11)])
   })
 })
+
+it('settles a tie between two tracking versions the same way on both devices', () => {
+  const a = { id: 'slot:a', slotId: 'a', date: '2026-12-06', moment: 'soir' as const, name: 'Curry', portions: 1, perPortion: { kcal: 500 }, updatedAt: COPY_STAMP }
+  const b = { ...a, perPortion: { kcal: 620 } }
+  const one = mergeTracking({ weights: [], entries: [a] }, { weights: [], entries: [b] }).entries
+  const other = mergeTracking({ weights: [], entries: [b] }, { weights: [], entries: [a] }).entries
+  expect(one).toEqual(other)
+})

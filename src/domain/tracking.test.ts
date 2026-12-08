@@ -130,3 +130,19 @@ describe('copyPastDays', () => {
     expect(copyPastDays(s, week(), today, RECIPES, FOODS)).toEqual(s)
   })
 })
+
+describe('a planned meal removed from the planning', () => {
+  const removed = { ...slot('a', '2026-12-07'), deletedAt: '2026-12-07T18:00:00.000Z' }
+  const changed = entry({ id: 'slot:a', slotId: 'a', recipeId: 'r', date: '2026-12-07', portions: 2, updatedAt: '2026-12-07T12:00:00.000Z' })
+
+  it('disappears from the day even if its part was changed before', () => {
+    expect(dayLines(state(changed), week(removed), '2026-12-07', RECIPES, FOODS)).toEqual([])
+  })
+
+  it('is retired from the journal the same way on every device, and a frozen one stays', () => {
+    const next = copyPastDays(state(changed), week(removed), '2026-12-08', RECIPES, FOODS)
+    expect(next.entries[0]).toMatchObject({ deletedAt: '2026-12-07T12:00:00.001Z', updatedAt: '2026-12-07T12:00:00.001Z' })
+    const frozen = { ...changed, perPortion: { kcal: 500, protein: 50, carbs: 25, fat: 10 } }
+    expect(copyPastDays(state(frozen), week(removed), '2026-12-08', RECIPES, FOODS).entries).toEqual([frozen])
+  })
+})

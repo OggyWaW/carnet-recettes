@@ -84,7 +84,7 @@ async function withRetry<T>(run: () => Promise<T | null>): Promise<T | null> {
 }
 
 /**
- * Un aller-retour sur un fichier JSON : lecture (null si absent), fusion locale, écriture conditionnée par l'eTag.
+ * Un aller-retour sur un fichier JSON : lecture (undefined si absent), fusion locale, écriture conditionnée par l'eTag.
  * Renvoie null si le fichier a changé entre lecture et écriture.
  */
 async function roundTrip<T>(
@@ -94,7 +94,7 @@ async function roundTrip<T>(
   { unreadableAsEmpty = false } = {},
 ): Promise<T | null> {
   const item = await graph.getItem(file)
-  let remote: unknown = null
+  let remote: unknown = undefined
   if (item) {
     const res = await graph.download(item)
     try {
@@ -156,7 +156,8 @@ async function syncTrackingFile(graph: Graph, today: string): Promise<RemoteTrac
   // Hors de la transaction (pas de fetch dedans) ; sans table, la recopie attend la prochaine fois.
   const foods = await loadFoods().catch(() => undefined)
   return roundTrip(graph, TRACKING_FILE, async (data) => {
-    const remote = data === null ? EMPTY_TRACKING : readRemoteTracking(data)
+    // Fichier absent : premier envoi. Un fichier dont le contenu est null est illisible, pas vide.
+    const remote = data === undefined ? EMPTY_TRACKING : readRemoteTracking(data)
     if (!remote) throw new UnreadableFileError(TRACKING_FILE)
     return db.transaction('rw', db.meta, db.recipes, async () => {
       let merged = mergeTracking(await getTracking(), remote)

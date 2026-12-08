@@ -204,7 +204,7 @@ describe('syncNow', () => {
       expect(remoteTracking()).toEqual({ version: 1, weights: [weight], entries: [] })
     })
 
-    it.each(['pas du json', '{"entries":3,"weights":[]}', '{"version":2,"entries":[],"weights":[]}'])(
+    it.each(['pas du json', 'null', '{"entries":3,"weights":[]}', '{"version":2,"entries":[],"weights":[]}'])(
       'never overwrites an unreadable file (%s) and still syncs the rest',
       async (body) => {
         await db.recipes.put(CURRY)

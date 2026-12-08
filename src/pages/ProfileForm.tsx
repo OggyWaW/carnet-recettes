@@ -10,6 +10,11 @@ import './ProfileForm.css'
 const ACTIVITIES = Object.keys(ACTIVITY_LABELS) as Activity[]
 
 const toText = (n: number | undefined) => (n === undefined ? '' : String(n))
+/** Nombre entre `min` et `max`, ou undefined si le champ est vide, illisible ou hors limites. */
+const inRange = (text: string, min: number, max: number) => {
+  const n = parseDecimal(text)
+  return n !== undefined && n >= min && n <= max ? n : undefined
+}
 /** Nombre positif saisi, ou undefined si le champ est vide ou illisible. */
 const positive = (text: string) => {
   const n = parseDecimal(text)
@@ -38,8 +43,8 @@ function ProfileFormView({ tracking, onDone }: { tracking: TrackingState; onDone
   const [fat, setFat] = useState(toText(p?.macroTargets?.fat))
 
   const draft: Omit<Profile, 'updatedAt'> = {
-    heightCm: positive(height),
-    birthYear: positive(birthYear),
+    heightCm: inRange(height, 100, 250),
+    birthYear: inRange(birthYear, 1900, Number(today.slice(0, 4))),
     sex,
     activity: activity || undefined,
     goal,
@@ -49,7 +54,10 @@ function ProfileFormView({ tracking, onDone }: { tracking: TrackingState; onDone
   if (Object.values(macros).some((v) => v !== undefined)) draft.macroTargets = macros
   const computed = computedTarget({ ...draft, updatedAt: '' }, tracking.weights, today)
   const hasWeight = liveWeights(tracking.weights).length > 0
-  const valid = mode !== 'perso' || draft.kcalTarget.value !== undefined
+  // Un champ rempli hors limites bloque l'enregistrement : « 85 » pour 1985 donnerait un âge absurde.
+  const badHeight = height.trim() !== '' && draft.heightCm === undefined
+  const badYear = birthYear.trim() !== '' && draft.birthYear === undefined
+  const valid = !badHeight && !badYear && (mode !== 'perso' || draft.kcalTarget.value !== undefined)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -80,6 +88,12 @@ function ProfileFormView({ tracking, onDone }: { tracking: TrackingState; onDone
             <input inputMode="numeric" value={birthYear} onChange={(e) => setBirthYear(e.target.value)} />
           </label>
         </div>
+        {(badHeight || badYear) && (
+          <p role="alert" className="profile-form__error">
+            {badHeight && 'La taille doit être entre 100 et 250 cm. '}
+            {badYear && `L’année de naissance doit être entre 1900 et ${today.slice(0, 4)}, sur 4 chiffres.`}
+          </p>
+        )}
 
         <fieldset className="profile-form__choice">
           <legend>Sexe</legend>

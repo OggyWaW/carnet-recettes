@@ -144,7 +144,8 @@ export function dayLines(
     )
   }
   for (const e of ofDay) {
-    if (e.deletedAt) continue
+    // Part changée, puis repas retiré du planning avant d'être figé : le repas n'a pas eu lieu.
+    if (e.deletedAt || removedFromPlan(e, week)) continue
     const base = { id: e.id, moment: e.moment, name: e.name, portions: e.portions, slotId: e.slotId, recipeId: e.recipeId, manual: !e.recipeId }
     if (e.perPortion) {
       lines.push(toLine(base, e.perPortion, !!e.incomplete))
@@ -197,6 +198,11 @@ export function copyPastDays(
 ): TrackingState {
   let changed = false
   const entries = state.entries.map((e) => {
+    if (!e.deletedAt && !e.perPortion && e.date < today && removedFromPlan(e, week)) {
+      changed = true
+      const stamp = plusOneMs(e.updatedAt)
+      return { ...e, deletedAt: stamp, updatedAt: stamp }
+    }
     if (e.date >= today || e.deletedAt || e.perPortion || !e.recipeId) return e
     const live = liveValues(recipes.get(e.recipeId), foods)
     if (!live) return e
@@ -229,4 +235,9 @@ export function copyPastDays(
     entries.push(copy)
   }
   return changed ? { ...state, entries } : state
+}
+
+/** Ligne qui suit encore un créneau du planning (pas figée) alors que ce créneau a été retiré. */
+function removedFromPlan(e: JournalEntry, week: WeekState): boolean {
+  return !!e.slotId && !e.perPortion && !!week.slots.find((s) => s.id === e.slotId)?.deletedAt
 }
