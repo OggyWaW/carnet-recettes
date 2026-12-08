@@ -1,6 +1,6 @@
 import { nextTimestamp } from './clock'
 import { MAX_SERVINGS, MIN_SERVINGS } from './servings'
-import type { Recipe } from './types'
+import type { IngredientLine, Recipe } from './types'
 
 export type Meal = 'midi' | 'soir'
 
@@ -16,6 +16,9 @@ export interface PlannedSlot {
   meal: Meal
   recipeId: string
   servings: number
+  /** Ingrédients changés pour ce repas seulement (la recette ne bouge pas), pour `baseServings` parts. */
+  ingredients?: IngredientLine[]
+  baseServings?: number
   updatedAt: string
   deletedAt?: string
 }

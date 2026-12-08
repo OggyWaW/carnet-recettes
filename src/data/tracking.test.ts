@@ -17,7 +17,7 @@ import { planRecipe } from './week'
 
 vi.mock('./foods', () => ({ loadFoods: vi.fn() }))
 
-const slotLine: DayLine = { id: 'slot:a', slotId: 'a', recipeId: 'curry', moment: 'midi', name: 'Curry', portions: 1, manual: false, incomplete: false }
+const slotLine: DayLine = { id: 'slot:a', slotId: 'a', recipeId: 'curry', moment: 'midi', name: 'Curry', portions: 1, manual: false, modified: false, incomplete: false }
 
 describe('tracking storage', () => {
   beforeEach(async () => {

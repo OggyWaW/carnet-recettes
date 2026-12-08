@@ -1,5 +1,5 @@
-import { computeNutrition } from './nutrition'
-import type { Food, Recipe } from './types'
+import { mealChangeOf, mealRecipe, portionValues } from './meal'
+import type { Food, IngredientLine, Recipe, Unit } from './types'
 import type { WeekState } from './week'
 
 /** Moments d'une journée : Midi et Soir reprennent le planning. */
@@ -26,6 +26,14 @@ export interface PortionValues {
   fat?: number
 }
 
+/** Quantité d'un aliment de la table Ciqual, notée à part (hors recette). */
+export interface FoodAmount {
+  code: string
+  quantity: number
+  unit: Unit
+  gramsPerUnit?: number
+}
+
 export interface JournalEntry {
   id: string
   /** Jour local, AAAA-MM-JJ. */
@@ -41,6 +49,11 @@ export interface JournalEntry {
   perPortion?: PortionValues
   /** Calcul Ciqual partiel au moment où la ligne a été figée. */
   incomplete?: boolean
+  /** Aliment de la table noté à part ; ses valeurs sont dans `perPortion`. */
+  food?: FoodAmount
+  /** Recette faite autrement ce jour-là (recette ajoutée dans la Journée, sans créneau) : voir `MealChange`. */
+  ingredients?: IngredientLine[]
+  baseServings?: number
   updatedAt: string
   deletedAt?: string
 }
@@ -92,17 +105,27 @@ export interface DayLine {
   carbs?: number
   fat?: number
   incomplete: boolean
+  /** Repas dont les ingrédients ont été changés pour ce jour. */
+  modified: boolean
+  food?: FoodAmount
 }
 
 /** Valeurs d'une part d'une recette, ou undefined si on ne peut pas les calculer. */
-function liveValues(recipe: Recipe | undefined, foods: Map<string, Food> | undefined) {
-  if (!recipe || recipe.deletedAt || !foods) return undefined
-  const { perServing, missing } = computeNutrition(recipe, foods)
-  return { values: { ...perServing } as PortionValues, incomplete: missing.length > 0 }
+type MealSource = Pick<JournalEntry, 'slotId' | 'ingredients' | 'baseServings'>
+
+/** Modification d'un repas : celle de son créneau s'il existe encore, sinon celle portée par la ligne. */
+function changeFor(source: MealSource, week: WeekState) {
+  const slot = source.slotId ? week.slots.find((s) => s.id === source.slotId) : undefined
+  return mealChangeOf(slot) ?? mealChangeOf(source)
+}
+
+/** Valeurs d'une part du repas tel que mangé : la recette, avec ses ingrédients du jour s'ils ont changé. */
+function liveValues(recipe: Recipe | undefined, source: MealSource, week: WeekState, foods: Map<string, Food> | undefined) {
+  return portionValues(recipe && mealRecipe(recipe, changeFor(source, week)), foods)
 }
 
 function toLine(
-  base: Pick<DayLine, 'id' | 'moment' | 'name' | 'portions' | 'slotId' | 'recipeId' | 'manual'>,
+  base: Pick<DayLine, 'id' | 'moment' | 'name' | 'portions' | 'slotId' | 'recipeId' | 'manual' | 'modified' | 'food'>,
   values: PortionValues | undefined,
   incomplete: boolean,
 ): DayLine {
@@ -134,10 +157,19 @@ export function dayLines(
     if (s.date !== date || s.deletedAt || known.has(slotEntryId(s.id))) continue
     const recipe = recipes.get(s.recipeId)
     if (!recipe || recipe.deletedAt) continue
-    const live = liveValues(recipe, foods)
+    const live = liveValues(recipe, { slotId: s.id }, week, foods)
     lines.push(
       toLine(
-        { id: slotEntryId(s.id), moment: s.meal, name: recipe.name, portions: 1, slotId: s.id, recipeId: s.recipeId, manual: false },
+        {
+          id: slotEntryId(s.id),
+          moment: s.meal,
+          name: recipe.name,
+          portions: 1,
+          slotId: s.id,
+          recipeId: s.recipeId,
+          manual: false,
+          modified: !!mealChangeOf(s),
+        },
         live?.values,
         live?.incomplete ?? true,
       ),
@@ -146,11 +178,21 @@ export function dayLines(
   for (const e of ofDay) {
     // Part changée, puis repas retiré du planning avant d'être figé : le repas n'a pas eu lieu.
     if (e.deletedAt || removedFromPlan(e, week)) continue
-    const base = { id: e.id, moment: e.moment, name: e.name, portions: e.portions, slotId: e.slotId, recipeId: e.recipeId, manual: !e.recipeId }
+    const base = {
+      id: e.id,
+      moment: e.moment,
+      name: e.name,
+      portions: e.portions,
+      slotId: e.slotId,
+      recipeId: e.recipeId,
+      manual: !e.recipeId,
+      modified: !!e.recipeId && !!changeFor(e, week),
+      food: e.food,
+    }
     if (e.perPortion) {
       lines.push(toLine(base, e.perPortion, !!e.incomplete))
     } else {
-      const live = liveValues(e.recipeId ? recipes.get(e.recipeId) : undefined, foods)
+      const live = liveValues(e.recipeId ? recipes.get(e.recipeId) : undefined, e, week, foods)
       lines.push(toLine(base, live?.values, live?.incomplete ?? true))
     }
   }
@@ -204,7 +246,7 @@ export function copyPastDays(
       return { ...e, deletedAt: stamp, updatedAt: stamp }
     }
     if (e.date >= today || e.deletedAt || e.perPortion || !e.recipeId) return e
-    const live = liveValues(recipes.get(e.recipeId), foods)
+    const live = liveValues(recipes.get(e.recipeId), e, week, foods)
     if (!live) return e
     changed = true
     const frozen: JournalEntry = { ...e, perPortion: live.values, updatedAt: plusOneMs(e.updatedAt) }
@@ -216,7 +258,7 @@ export function copyPastDays(
     const id = slotEntryId(s.id)
     if (s.date >= today || s.deletedAt || known.has(id)) continue
     const recipe = recipes.get(s.recipeId)
-    const live = liveValues(recipe, foods)
+    const live = liveValues(recipe, { slotId: s.id }, week, foods)
     if (!recipe || !live) continue
     changed = true
     known.add(id)

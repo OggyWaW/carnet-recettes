@@ -146,3 +146,39 @@ describe('a planned meal removed from the planning', () => {
     expect(copyPastDays(state(frozen), week(removed), '2026-12-08', RECIPES, FOODS).entries).toEqual([frozen])
   })
 })
+
+describe('a meal changed for one day', () => {
+  const half = { ingredients: [{ ...R.ingredients[0], quantity: 500 }], baseServings: 2 }
+
+  it('computes a modified planned meal from its own ingredients and marks it', () => {
+    const lines = dayLines(EMPTY_TRACKING, week({ ...slot('a', '2026-12-08'), ...half }), '2026-12-08', RECIPES, FOODS)
+    expect(lines[0]).toMatchObject({ kcal: 250, modified: true })
+    expect(dayLines(EMPTY_TRACKING, week(slot('a', '2026-12-08')), '2026-12-08', RECIPES, FOODS)[0].modified).toBe(false)
+  })
+
+  it('keeps a modified meal when the recipe changes afterwards', () => {
+    const changed = new Map([[R.id, { ...R, ingredients: [{ ...R.ingredients[0], quantity: 4000 }] }]])
+    expect(dayLines(EMPTY_TRACKING, week({ ...slot('a', '2026-12-08'), ...half }), '2026-12-08', changed, FOODS)[0].kcal).toBe(250)
+  })
+
+  it('follows the slot change for a journal line whose part was changed', () => {
+    const e = entry({ id: 'slot:a', slotId: 'a', recipeId: 'r', portions: 2 })
+    expect(dayLines(state(e), week({ ...slot('a', '2026-12-08'), ...half }), '2026-12-08', RECIPES, FOODS)[0]).toMatchObject({ kcal: 500, modified: true })
+  })
+
+  it('freezes a past modified meal with its modified values', () => {
+    const next = copyPastDays(EMPTY_TRACKING, week({ ...slot('a', '2026-12-07'), ...half }), '2026-12-08', RECIPES, FOODS)
+    expect(next.entries[0].perPortion).toMatchObject({ kcal: 250 })
+  })
+
+  it('computes a hand-added recipe line from its own ingredients', () => {
+    const e = entry({ id: 'x', recipeId: 'r', ...half })
+    expect(dayLines(state(e), week(), '2026-12-08', RECIPES, FOODS)[0]).toMatchObject({ kcal: 250, modified: true })
+  })
+
+  it('carries the food of a food line', () => {
+    const food = { code: 'f', quantity: 50, unit: 'g' as const }
+    const e = entry({ id: 'p', name: 'Pâtes', food, perPortion: { kcal: 50, protein: 5, carbs: 2.5, fat: 1 } })
+    expect(dayLines(state(e), week(), '2026-12-08', RECIPES, FOODS)[0]).toMatchObject({ food, manual: true, kcal: 50, modified: false })
+  })
+})
