@@ -1,4 +1,5 @@
 import type { ShoppingState } from '../domain/shopping'
+import type { TrackingState } from '../domain/tracking'
 import type { Recipe } from '../domain/types'
 import { pruneSlots, type WeekState } from '../domain/week'
 
@@ -31,4 +32,19 @@ export function mergeShopping(local: ShoppingState, remote: ShoppingState): Shop
     entries: mergeBy(local.entries, remote.entries, (e) => e.recipeId),
     checked: mergeBy(local.checked, remote.checked, (c) => c.key),
   }
+}
+
+/** Suivi : journal et pesées ligne par ligne, profil entier au plus récent. */
+export function mergeTracking(local: TrackingState, remote: TrackingState): TrackingState {
+  const profile =
+    local.profile && remote.profile
+      ? local.profile.updatedAt >= remote.profile.updatedAt
+        ? local.profile
+        : remote.profile
+      : (local.profile ?? remote.profile)
+  const merged: TrackingState = {
+    weights: mergeBy(local.weights, remote.weights, (w) => w.id),
+    entries: mergeBy(local.entries, remote.entries, (e) => e.id),
+  }
+  return profile ? { ...merged, profile } : merged
 }

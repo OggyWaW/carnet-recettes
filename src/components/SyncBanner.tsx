@@ -25,7 +25,7 @@ export function SyncBanner() {
 
 /** Bandeau discret : les données locales restent utilisables, seule la synchro attend. */
 export function SyncBannerView({ status, onReconnect, busy = false }: { status: SyncStatus; onReconnect: () => void; busy?: boolean }) {
-  if (status.phase !== 'pending' && status.phase !== 'auth-required' && status.phase !== 'error') return null
+  if (status.phase !== 'pending' && status.phase !== 'auth-required' && status.phase !== 'error' && status.phase !== 'tracking-unreadable') return null
   return (
     <div role="status" className="sync-banner">
       <span>Synchronisation en attente</span>
@@ -34,7 +34,7 @@ export function SyncBannerView({ status, onReconnect, busy = false }: { status: 
           Reconnecter OneDrive
         </button>
       )}
-      {status.phase === 'error' && <Link to="/reglages">Voir le détail</Link>}
+      {(status.phase === 'error' || status.phase === 'tracking-unreadable') && <Link to="/reglages">Voir le détail</Link>}
     </div>
   )
 }

@@ -1,13 +1,25 @@
 import { db } from '../data/db'
 import { getShopping } from '../data/shopping'
+import { loadFoods } from '../data/foods'
+import { getTracking, putTracking, readTracking } from '../data/tracking'
 import { getWeek, WEEK_KEY } from '../data/week'
 import type { ShoppingState } from '../domain/shopping'
+import { copyPastDays, EMPTY_TRACKING, type TrackingState } from '../domain/tracking'
 import type { Recipe } from '../domain/types'
 import { localDate, type PlannedSlot } from '../domain/week'
 import { AuthRequiredError, createGraph, OfflineError, type Graph, type TokenProvider } from './graph'
-import { mergeRecipes, mergeShopping, mergeWeek } from './merge'
+import { mergeRecipes, mergeShopping, mergeTracking, mergeWeek } from './merge'
 
-export type SyncResult = 'ok' | 'offline' | 'auth-required' | 'conflict-retry'
+export type SyncResult = 'ok' | 'offline' | 'auth-required' | 'conflict-retry' | 'tracking-unreadable'
+
+/** Fichier distant illisible qu'on ne doit pas écraser. */
+export class UnreadableFileError extends Error {
+  readonly file: string
+  constructor(file: string) {
+    super(`OneDrive : ${file} est illisible`)
+    this.file = file
+  }
+}
 
 /** Contenu de carnet.json dans le dossier d'application OneDrive. */
 export interface RemoteData {
@@ -22,8 +34,14 @@ export interface RemoteWeek {
   slots: PlannedSlot[]
 }
 
+/** Contenu de suivi.json : profil, pesées et journal des repas, sans limite de durée. */
+export interface RemoteTracking extends TrackingState {
+  version: 1
+}
+
 const FILE = 'carnet.json'
 const WEEK_FILE = 'semaine.json'
+const TRACKING_FILE = 'suivi.json'
 const SHOPPING_KEY = 'shopping'
 
 /**
@@ -47,9 +65,13 @@ export async function syncNow(getToken: TokenProvider, now = Date.now()): Promis
     // Les photos suivent carnet.json, à jour même si semaine.json doit être retenté.
     await syncPhotos(graph, merged.recipes, now)
     if (!week) return 'conflict-retry'
+    // En dernier : un suivi.json illisible ne bloque ni les recettes, ni le planning, ni les photos.
+    const tracking = await withRetry(() => syncTrackingFile(graph, localDate(new Date(now))))
+    if (!tracking) return 'conflict-retry'
     await db.meta.put({ key: 'lastSync', value: new Date(now).toISOString() })
     return 'ok'
   } catch (e) {
+    if (e instanceof UnreadableFileError && e.file === TRACKING_FILE) return 'tracking-unreadable'
     if (e instanceof OfflineError) return 'offline'
     if (e instanceof AuthRequiredError) return 'auth-required'
     throw e
@@ -77,8 +99,8 @@ async function roundTrip<T>(
     const res = await graph.download(item)
     try {
       remote = await res.json()
-    } catch (e) {
-      if (!unreadableAsEmpty) throw e
+    } catch {
+      if (!unreadableAsEmpty) throw new UnreadableFileError(file)
     }
   }
   const merged = await mergeLocal(remote)
@@ -124,6 +146,42 @@ function syncWeekFile(graph: Graph, today: string): Promise<RemoteWeek | null> {
     })
     // Un planning illisible ne doit pas bloquer toute la synchro : il est remplacé par le planning local.
   }, { unreadableAsEmpty: true })
+}
+
+/**
+ * suivi.json : l'historique ne se reconstruit pas, donc un fichier illisible, mal formé ou d'une version
+ * plus récente n'est jamais écrasé. Après fusion, les repas prévus des jours passés sont recopiés dans le journal.
+ */
+async function syncTrackingFile(graph: Graph, today: string): Promise<RemoteTracking | null> {
+  // Hors de la transaction (pas de fetch dedans) ; sans table, la recopie attend la prochaine fois.
+  const foods = await loadFoods().catch(() => undefined)
+  return roundTrip(graph, TRACKING_FILE, async (data) => {
+    const remote = data === null ? EMPTY_TRACKING : readRemoteTracking(data)
+    if (!remote) throw new UnreadableFileError(TRACKING_FILE)
+    return db.transaction('rw', db.meta, db.recipes, async () => {
+      let merged = mergeTracking(await getTracking(), remote)
+      if (foods) {
+        const recipes = new Map((await db.recipes.toArray()).map((r) => [r.id, r]))
+        merged = copyPastDays(merged, await getWeek(), today, recipes, foods)
+      }
+      await putTracking(merged)
+      return { version: 1 as const, ...merged }
+    })
+  })
+}
+
+function readRemoteTracking(data: unknown): TrackingState | undefined {
+  const version = (data as { version?: unknown } | null)?.version
+  if (version !== undefined && version !== 1) return undefined
+  return readTracking(data)
+}
+
+/** Remplace suivi.json par le suivi de cet appareil, quel que soit son contenu (choix de l'utilisateur). */
+export async function replaceRemoteTracking(getToken: TokenProvider): Promise<void> {
+  const graph = createGraph(getToken)
+  const body: RemoteTracking = { version: 1, ...(await getTracking()) }
+  const res = await graph.put(TRACKING_FILE, JSON.stringify(body), { 'Content-Type': 'application/json' })
+  if (!res.ok) throw new Error(`OneDrive : écriture de ${TRACKING_FILE} a échoué (${res.status})`)
 }
 
 function normalizeRemote(data: Partial<RemoteData>): RemoteData {

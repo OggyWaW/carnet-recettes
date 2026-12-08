@@ -2,9 +2,15 @@ import { CURRY } from '../domain/__fixtures__/curry'
 import { db } from '../data/db'
 import { getShopping } from '../data/shopping'
 import { getWeek } from '../data/week'
+import { loadFoods } from '../data/foods'
+import { getTracking } from '../data/tracking'
+import { FOOD_MAP } from '../domain/__fixtures__/foods'
+import { COPY_STAMP } from '../domain/tracking'
 import type { PlannedSlot } from '../domain/week'
 import { AuthRequiredError } from './graph'
-import { syncNow, type RemoteData, type RemoteWeek } from './sync'
+import { replaceRemoteTracking, syncNow, type RemoteData, type RemoteTracking, type RemoteWeek } from './sync'
+
+vi.mock('../data/foods', () => ({ loadFoods: vi.fn().mockRejectedValue(new Error('pas de table')) }))
 
 const ROOT = 'https://graph.microsoft.com/v1.0/me/drive/special/approot'
 const DOWNLOAD = 'https://download.example/'
@@ -180,6 +186,75 @@ describe('syncNow', () => {
       graph.failNextPuts(0, 412)
       expect(await syncNow(token, NOW)).toBe('ok')
       expect(graph.calls.filter((c) => c.method === 'PUT' && c.url.includes('semaine.json'))).toHaveLength(2)
+    })
+  })
+
+
+  describe('suivi.json', () => {
+    const remoteTracking = (): RemoteTracking => JSON.parse(graph.files.get('suivi.json')!.body as string)
+    const weight = { id: '2026-12-07', date: '2026-12-07', kg: 78.4, updatedAt: at(8) }
+    const puts = (file: string) => graph.calls.filter((c) => c.method === 'PUT' && c.url.includes(file))
+
+    beforeEach(() => vi.mocked(loadFoods).mockResolvedValue(FOOD_MAP))
+
+    it('creates the file without overwriting, with version 1', async () => {
+      await db.meta.put({ key: 'suivi', value: { weights: [weight], entries: [] } })
+      expect(await syncNow(token, NOW)).toBe('ok')
+      expect(puts('suivi.json')[0].headers['If-None-Match']).toBe('*')
+      expect(remoteTracking()).toEqual({ version: 1, weights: [weight], entries: [] })
+    })
+
+    it.each(['pas du json', '{"entries":3,"weights":[]}', '{"version":2,"entries":[],"weights":[]}'])(
+      'never overwrites an unreadable file (%s) and still syncs the rest',
+      async (body) => {
+        await db.recipes.put(CURRY)
+        await db.meta.put({ key: 'suivi', value: { weights: [weight], entries: [] } })
+        graph.files.set('suivi.json', { body, eTag: '"s1"', modified: RECENT })
+        expect(await syncNow(token, NOW)).toBe('tracking-unreadable')
+        expect(puts('suivi.json')).toHaveLength(0)
+        expect(graph.files.get('suivi.json')!.body).toBe(body)
+        expect(puts('carnet.json')).toHaveLength(1)
+        expect(puts('semaine.json')).toHaveLength(1)
+        expect((await getTracking()).weights).toEqual([weight])
+        expect(await db.meta.get('lastSync')).toBeUndefined()
+      },
+    )
+
+    it('copies the past planned meals into the journal after merging', async () => {
+      await db.recipes.put(CURRY)
+      graph.files.set('semaine.json', {
+        body: JSON.stringify({ version: 1, slots: [{ id: 'hier', date: '2026-12-06', meal: 'soir', recipeId: 'curry', servings: 4, updatedAt: at(8) }] }),
+        eTag: '"w1"',
+        modified: RECENT,
+      })
+      expect(await syncNow(token, NOW)).toBe('ok')
+      expect(remoteTracking().entries).toMatchObject([{ id: 'slot:hier', date: '2026-12-06', portions: 1, updatedAt: COPY_STAMP }])
+    })
+
+    it('keeps a part changed on another phone over this phone’s copy', async () => {
+      await db.recipes.put(CURRY)
+      await db.meta.put({ key: 'semaine', value: { slots: [{ id: 'hier', date: '2026-12-06', meal: 'soir', recipeId: 'curry', servings: 4, updatedAt: at(8) }] } })
+      graph.files.set('suivi.json', {
+        body: JSON.stringify({
+          version: 1,
+          weights: [],
+          entries: [{ id: 'slot:hier', slotId: 'hier', recipeId: 'curry', date: '2026-12-06', moment: 'soir', name: 'Curry', portions: 0.5, updatedAt: at(9) }],
+        }),
+        eTag: '"s1"',
+        modified: RECENT,
+      })
+      expect(await syncNow(token, NOW)).toBe('ok')
+      const entries = (await getTracking()).entries
+      expect(entries).toHaveLength(1)
+      expect(entries[0].portions).toBe(0.5)
+    })
+
+    it('replaces the remote file with this device’s data on request', async () => {
+      await db.meta.put({ key: 'suivi', value: { weights: [weight], entries: [] } })
+      graph.files.set('suivi.json', { body: 'pas du json', eTag: '"s1"', modified: RECENT })
+      await replaceRemoteTracking(token)
+      expect(puts('suivi.json')[0].headers['If-Match']).toBeUndefined()
+      expect(remoteTracking()).toEqual({ version: 1, weights: [weight], entries: [] })
     })
   })
 

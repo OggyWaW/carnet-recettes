@@ -1,7 +1,8 @@
+import { COPY_STAMP } from '../domain/tracking'
 import { CURRY } from '../domain/__fixtures__/curry'
 import type { ShoppingState } from '../domain/shopping'
 import type { PlannedSlot } from '../domain/week'
-import { mergeRecipes, mergeShopping, mergeWeek } from './merge'
+import { mergeRecipes, mergeShopping, mergeTracking, mergeWeek } from './merge'
 
 const at = (h: number) => `2026-12-07T${String(h).padStart(2, '0')}:00:00.000Z`
 const curry = (h: number, extra: object = {}) => ({ ...CURRY, updatedAt: at(h), ...extra })
@@ -73,5 +74,27 @@ describe('mergeWeek', () => {
   it('drops slots older than 21 days on both sides', () => {
     const merged = mergeWeek({ slots: [slot('old-local', '2026-11-15', 9)] }, { slots: [slot('old', '2026-11-15', 9), slot('ok', '2026-11-16', 9)] }, '2026-12-07')
     expect(merged.slots.map((s) => s.id)).toEqual(['ok'])
+  })
+})
+
+describe('mergeTracking', () => {
+  const profile = (h: number) => ({ goal: 'garder' as const, kcalTarget: { mode: 'calc' as const }, heightCm: h, updatedAt: `2026-12-07T${h - 170}:00:00.000Z` })
+  const line = (portions: number, updatedAt: string) => ({ id: 'slot:a', slotId: 'a', date: '2026-12-06', moment: 'soir' as const, name: 'Curry', portions, updatedAt })
+
+  it('keeps the newest profile whole, or the only one', () => {
+    expect(mergeTracking({ weights: [], entries: [], profile: profile(180) }, { weights: [], entries: [], profile: profile(181) }).profile?.heightCm).toBe(181)
+    expect(mergeTracking({ weights: [], entries: [] }, { weights: [], entries: [], profile: profile(180) }).profile?.heightCm).toBe(180)
+  })
+
+  it('lets a real change beat a copy of the planning, on either side', () => {
+    const copy = line(1, COPY_STAMP)
+    const half = line(0.5, '2026-12-07T09:00:00.000Z')
+    expect(mergeTracking({ weights: [], entries: [half] }, { weights: [], entries: [copy] }).entries).toEqual([half])
+    expect(mergeTracking({ weights: [], entries: [copy] }, { weights: [], entries: [half] }).entries).toEqual([half])
+  })
+
+  it('merges weigh-ins by day', () => {
+    const w = (kg: number, h: number) => ({ id: '2026-12-07', date: '2026-12-07', kg, updatedAt: `2026-12-07T${h}:00:00.000Z` })
+    expect(mergeTracking({ weights: [w(78, 10)], entries: [] }, { weights: [w(79, 11)], entries: [] }).weights).toEqual([w(79, 11)])
   })
 })

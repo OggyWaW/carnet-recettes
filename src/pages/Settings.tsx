@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { syncedAgo } from '../sync/ago'
-import { connect, disconnect, requestSync, useSyncStatus, type SyncStatus } from '../sync/controller'
+import { connect, disconnect, replaceTracking, requestSync, useSyncStatus, type SyncStatus } from '../sync/controller'
 import './Settings.css'
 
 function statusText(s: SyncStatus, now: number): string {
@@ -13,6 +13,8 @@ function statusText(s: SyncStatus, now: number): string {
       return 'Synchronisation en attente. Elle reprendra toute seule.'
     case 'auth-required':
       return 'La connexion à OneDrive a expiré. Reconnecte-toi pour reprendre la synchronisation.'
+    case 'tracking-unreadable':
+      return 'Le fichier de suivi sur OneDrive est illisible. Tes données de suivi restent sur cet appareil.'
     case 'error':
       return `La synchronisation a échoué : ${s.error ?? 'erreur inconnue'}. Nouvel essai à la prochaine modification.`
     default:
@@ -31,6 +33,23 @@ export function Settings() {
     const t = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(t)
   }, [])
+
+  // Le fichier distant est perdu : on le demande clairement avant d'écrire.
+  async function replace() {
+    const ok = window.confirm(
+      'Le fichier de suivi sur OneDrive sera remplacé par le profil, les pesées et le journal de cet appareil. Ce qu’il contenait sera perdu. Continuer ?',
+    )
+    if (!ok) return
+    setBusy(true)
+    setError('')
+    try {
+      await replaceTracking()
+    } catch (e) {
+      setError(`Remplacement impossible (${e instanceof Error ? e.message : String(e)}). Réessaie.`)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function act(action: () => Promise<void>) {
     setBusy(true)
@@ -94,6 +113,11 @@ export function Settings() {
                 Déconnecter
               </button>
             </div>
+            {status.phase === 'tracking-unreadable' && (
+              <button type="button" className="button-secondary" disabled={busy} onClick={replace}>
+                Remplacer par les données de cet appareil
+              </button>
+            )}
           </>
         )}
         {error && <p className="settings__error">{error}</p>}

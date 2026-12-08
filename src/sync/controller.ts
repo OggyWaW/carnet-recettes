@@ -2,15 +2,16 @@ import { useSyncExternalStore } from 'react'
 import { onLocalChange } from '../data/changes'
 import { db } from '../data/db'
 import { currentAccount, getToken, signIn, signOut, syncConfigured } from './auth'
-import { syncNow } from './sync'
+import { replaceRemoteTracking, syncNow } from './sync'
 
 /**
  * - disabled : app construite sans identifiant Microsoft
  * - signed-out : aucun compte connecté sur cet appareil
  * - pending : hors ligne, conflit ou erreur passagère, nouvel essai automatique
  * - auth-required : connexion expirée, l'utilisateur doit se reconnecter
+ * - tracking-unreadable : suivi.json illisible sur OneDrive, jamais écrasé sans l'accord de l'utilisateur
  */
-export type SyncPhase = 'disabled' | 'signed-out' | 'syncing' | 'ok' | 'pending' | 'auth-required' | 'error'
+export type SyncPhase = 'disabled' | 'signed-out' | 'syncing' | 'ok' | 'pending' | 'auth-required' | 'tracking-unreadable' | 'error'
 
 export interface SyncStatus {
   phase: SyncPhase
@@ -69,6 +70,9 @@ async function run(): Promise<void> {
     if (result === 'ok') {
       const row = await db.meta.get('lastSync')
       set({ phase: 'ok', lastSync: row?.value as string })
+    } else if (result === 'tracking-unreadable') {
+      // Pas de nouvel essai rapproché : le fichier reste illisible tant que l'utilisateur ne le remplace pas.
+      set({ phase: 'tracking-unreadable' })
     } else if (result === 'auth-required') {
       set({ phase: 'auth-required' })
     } else {
@@ -129,4 +133,10 @@ export async function disconnect(): Promise<void> {
   clearTimeout(timer)
   await signOut()
   set({ account: undefined, phase: 'signed-out', error: undefined })
+}
+
+/** Remplace suivi.json par le suivi de cet appareil, puis resynchronise. */
+export async function replaceTracking(): Promise<void> {
+  await replaceRemoteTracking(getToken)
+  requestSync()
 }
