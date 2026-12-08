@@ -1,0 +1,118 @@
+/* Formulaire plein écran, sans barre du bas : l'action est en bas du formulaire. */
+.profile-form {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+}
+
+.profile-form__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.profile-form__head .page-title {
+  margin: 0;
+  font-size: 34px;
+}
+
+.profile-form__back {
+  width: var(--tap);
+  height: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 3px 0 var(--color-ink);
+  cursor: pointer;
+}
+
+.profile-form__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profile-form__pair,
+.profile-form__trio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.profile-form__trio {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.profile-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.profile-form__field input,
+.profile-form__field select {
+  min-height: var(--tap);
+  min-width: 0;
+  padding: 0 12px;
+  border: 2px solid var(--color-border-soft);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  font: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  color: var(--color-ink);
+}
+
+.profile-form__choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.profile-form__choice--column {
+  flex-direction: column;
+}
+
+.profile-form__choice legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 4px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.profile-form__choice label:not(.profile-form__field) {
+  min-height: var(--tap);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.profile-form__choice input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-ink);
+}
+
+.profile-form__computed {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.profile-form__save {
+  align-self: stretch;
+}

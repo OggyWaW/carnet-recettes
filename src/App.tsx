@@ -6,6 +6,7 @@ import { CookingMode } from './pages/CookingMode'
 import { Day } from './pages/Day'
 import { Fridge } from './pages/Fridge'
 import { Placeholder } from './pages/Placeholder'
+import { ProfileForm } from './pages/ProfileForm'
 import { RecipeDetail } from './pages/RecipeDetail'
 import { RecipeEdit } from './pages/RecipeEdit'
 import { RecipeList } from './pages/RecipeList'
@@ -44,7 +45,7 @@ export default function App() {
         <Route path="/courses" element={<Shopping />} />
         <Route path="/reglages" element={<Settings />} />
         <Route path="/suivi" element={<Tracking />} />
-        <Route path="/suivi/profil" element={<Placeholder title="Mon profil" />} />
+        <Route path="/suivi/profil" element={<ProfileForm />} />
         <Route path="/journee/:date" element={<Day />} />
         <Route path="*" element={<Placeholder title="Page introuvable" />} />
       </Routes>
