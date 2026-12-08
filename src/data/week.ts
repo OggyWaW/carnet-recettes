@@ -5,14 +5,16 @@ import {
   localDate,
   pruneSlots,
   removeSlot,
+  modifiedSlots,
   setSlotServings,
   weekTotals,
   type PlannedSlot,
   type WeekState,
 } from '../domain/week'
+import type { Recipe } from '../domain/types'
 import { notifyLocalChange } from './changes'
 import { db } from './db'
-import { liveEntries } from '../domain/shopping'
+import { entryKey, liveEntries } from '../domain/shopping'
 import { addManyToShopping, getShopping } from './shopping'
 
 export const WEEK_KEY = 'semaine'
@@ -46,13 +48,19 @@ export const changeServings = (id: string, servings: number) => update((s) => se
 /** Envoie aux Courses les recettes des `days` jours affichés, à partir d'aujourd'hui ; renvoie le nombre de recettes envoyées. */
 export async function sendWeekToShopping(start: string, today: string, days = 7): Promise<number> {
   const recipes = new Map((await db.recipes.toArray()).map((r) => [r.id, r]))
-  const totals = weekTotals(await getWeek(), start, today, recipes, days)
-  if (totals.size === 0) return 0
-  // Une recette déjà dans Courses avec les mêmes parts n'est pas renvoyée : ses articles cochés le restent.
-  const current = new Map(liveEntries(await getShopping()).map((e) => [e.recipeId, e.servings]))
-  const changed = [...totals].filter(([id, servings]) => current.get(id) !== servings)
-  if (changed.length > 0) await addManyToShopping(changed.map(([id, servings]) => ({ recipe: recipes.get(id)!, servings })))
-  return totals.size
+  const week = await getWeek()
+  const totals = weekTotals(week, start, today, recipes, days)
+  const modified = modifiedSlots(week, start, today, recipes, days)
+  const items = [
+    ...[...totals].map(([id, servings]): { recipe: Recipe; servings: number; slotId?: string } => ({ recipe: recipes.get(id)!, servings })),
+    ...modified.map((s) => ({ recipe: recipes.get(s.recipeId)!, servings: s.servings, slotId: s.id })),
+  ]
+  if (items.length === 0) return 0
+  // Une recette (ou un repas modifié) déjà dans Courses avec les mêmes parts n'est pas renvoyée : ses articles cochés le restent.
+  const current = new Map(liveEntries(await getShopping()).map((e) => [entryKey(e), e.servings]))
+  const changed = items.filter((i) => current.get(entryKey({ recipeId: i.recipe.id, slotId: i.slotId })) !== i.servings)
+  if (changed.length > 0) await addManyToShopping(changed, week)
+  return items.length
 }
 
 /** Planning réactif ; undefined pendant le premier chargement. */

@@ -1,4 +1,4 @@
-import type { ShoppingState } from '../domain/shopping'
+import { entryKey, type ShoppingState } from '../domain/shopping'
 import type { TrackingState } from '../domain/tracking'
 import type { Recipe } from '../domain/types'
 import { pruneSlots, type WeekState } from '../domain/week'
@@ -41,7 +41,7 @@ export function mergeWeek(local: WeekState, remote: WeekState, today: string): W
 
 export function mergeShopping(local: ShoppingState, remote: ShoppingState): ShoppingState {
   return {
-    entries: mergeBy(local.entries, remote.entries, (e) => e.recipeId),
+    entries: mergeBy(local.entries, remote.entries, entryKey),
     checked: mergeBy(local.checked, remote.checked, (c) => c.key),
   }
 }

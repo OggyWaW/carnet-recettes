@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRecipes } from '../data/recipes'
 import { clearShopping, removeFromShopping, toggleShoppingItem, useShopping } from '../data/shopping'
-import { aggregate, isChecked, liveEntries } from '../domain/shopping'
+import { useWeek } from '../data/week'
+import { aggregate, entryKey, isChecked, liveEntries, shoppingName } from '../domain/shopping'
 import type { Food } from '../domain/types'
 import { formatQuantity } from '../domain/units'
 import { useFoods } from '../hooks/useFoods'
@@ -15,12 +16,14 @@ export function Shopping() {
   const state = useShopping()
   const recipes = useRecipes()
   const foods = useFoods()
+  const week = useWeek()
+  const slots = useMemo(() => new Map((week?.slots ?? []).map((s) => [s.id, s])), [week])
   const [confirmClear, setConfirmClear] = useState(false)
 
   const recipeMap = useMemo(() => new Map((recipes ?? []).map((r) => [r.id, r])), [recipes])
   // Recettes supprimées depuis leur ajout : ignorées.
   const entries = useMemo(() => (state ? liveEntries(state).filter((e) => recipeMap.has(e.recipeId)) : []), [state, recipeMap])
-  const groups = useMemo(() => aggregate(entries, recipeMap, foods ?? NO_FOODS), [entries, recipeMap, foods])
+  const groups = useMemo(() => aggregate(entries, recipeMap, foods ?? NO_FOODS, slots), [entries, recipeMap, foods, slots])
 
   if (!state || !recipes) return <main className="page" aria-busy="true" />
 
@@ -55,17 +58,18 @@ export function Shopping() {
             <ul>
               {entries.map((e) => {
                 const recipe = recipeMap.get(e.recipeId)!
+                const name = shoppingName(e, recipe, slots)
                 return (
-                  <li key={e.recipeId}>
+                  <li key={entryKey(e)}>
                     <Link to={`/recette/${recipe.id}`} className="shopping__recipe-name">
-                      {recipe.name}
+                      {name}
                     </Link>
                     <span className="shopping__servings">{e.servings} parts</span>
                     <button
                       type="button"
                       className="shopping__remove"
-                      aria-label={`Retirer ${recipe.name} de la liste`}
-                      onClick={() => removeFromShopping(e.recipeId)}
+                      aria-label={`Retirer ${name} de la liste`}
+                      onClick={() => removeFromShopping(entryKey(e))}
                     >
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                         <path d="M6 6l12 12M18 6L6 18" />

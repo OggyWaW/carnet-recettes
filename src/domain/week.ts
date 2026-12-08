@@ -176,7 +176,19 @@ export function mealSummary(items: { recipe: Recipe }[]): { name: string; more: 
   return { name: main.recipe.name, more: items.length - 1 }
 }
 
-/** Parts à acheter par recette, d'aujourd'hui (inclus) au dernier des `days` jours affichés. */
+/** Repas à acheter, d'aujourd'hui (inclus) au dernier des `days` jours affichés. */
+function slotsToBuy(state: WeekState, start: string, today: string, recipes: Map<string, Recipe>, days: number): PlannedSlot[] {
+  const from = today > start ? today : start
+  const to = addDays(start, days - 1)
+  return state.slots.filter((s) => {
+    const recipe = recipes.get(s.recipeId)
+    return !s.deletedAt && s.date >= from && s.date <= to && !!recipe && !recipe.deletedAt
+  })
+}
+
+const isModified = (s: PlannedSlot) => !!s.ingredients && s.baseServings !== undefined
+
+/** Parts à acheter par recette, repas modifiés à part (voir `modifiedSlots`). */
 export function weekTotals(
   state: WeekState,
   start: string,
@@ -184,13 +196,14 @@ export function weekTotals(
   recipes: Map<string, Recipe>,
   days = 7,
 ): Map<string, number> {
-  const from = today > start ? today : start
-  const to = addDays(start, days - 1)
   const totals = new Map<string, number>()
-  for (const s of state.slots) {
-    const recipe = recipes.get(s.recipeId)
-    if (s.deletedAt || s.date < from || s.date > to || !recipe || recipe.deletedAt) continue
-    totals.set(s.recipeId, (totals.get(s.recipeId) ?? 0) + s.servings)
+  for (const s of slotsToBuy(state, start, today, recipes, days)) {
+    if (!isModified(s)) totals.set(s.recipeId, (totals.get(s.recipeId) ?? 0) + s.servings)
   }
   return totals
+}
+
+/** Repas modifiés de la même fenêtre : chacun part aux Courses avec ses propres ingrédients. */
+export function modifiedSlots(state: WeekState, start: string, today: string, recipes: Map<string, Recipe>, days = 7): PlannedSlot[] {
+  return slotsToBuy(state, start, today, recipes, days).filter(isModified)
 }

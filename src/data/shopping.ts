@@ -8,7 +8,9 @@ import {
   setEntry,
   type ShoppingState,
 } from '../domain/shopping'
+import { mealChangeOf, mealRecipe } from '../domain/meal'
 import type { Recipe } from '../domain/types'
+import { EMPTY_WEEK, type WeekState } from '../domain/week'
 import { notifyLocalChange } from './changes'
 import { db } from './db'
 
@@ -28,12 +30,14 @@ async function update(change: (s: ShoppingState) => ShoppingState): Promise<void
 }
 
 /** Ajoute les recettes (ou change leurs parts) et décoche leurs articles : ils sont à racheter. */
-export function addManyToShopping(items: { recipe: Recipe; servings: number }[]): Promise<void> {
+export function addManyToShopping(items: { recipe: Recipe; servings: number; slotId?: string }[], week: WeekState = EMPTY_WEEK): Promise<void> {
+  const slots = new Map(week.slots.map((s) => [s.id, s]))
   return update((s) => {
     let next = s
-    for (const { recipe, servings } of items) {
-      next = setEntry(next, recipe.id, servings)
-      for (const line of recipe.ingredients) {
+    for (const { recipe, servings, slotId } of items) {
+      next = setEntry(next, { recipeId: recipe.id, slotId }, servings)
+      const bought = slotId ? mealRecipe(recipe, mealChangeOf(slots.get(slotId))) : recipe
+      for (const line of bought.ingredients) {
         const key = itemKey(line)
         if (next.checked.some((c) => c.key === key && c.done)) next = setChecked(next, key, false)
       }
@@ -44,7 +48,8 @@ export function addManyToShopping(items: { recipe: Recipe; servings: number }[])
 
 export const addToShopping = (recipe: Recipe, servings: number) => addManyToShopping([{ recipe, servings }])
 
-export const removeFromShopping = (recipeId: string) => update((s) => removeEntry(s, recipeId))
+/** Retire une entrée, par sa clé (`entryKey`). */
+export const removeFromShopping = (key: string) => update((s) => removeEntry(s, key))
 export const toggleShoppingItem = (key: string, done: boolean) => update((s) => setChecked(s, key, done))
 export const clearShopping = () => update((s) => clearState(s))
 

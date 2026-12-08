@@ -3,15 +3,20 @@ import { FOOD_MAP } from './__fixtures__/foods'
 import {
   aggregate,
   clearShopping,
+  entryKey,
   EMPTY_SHOPPING,
   isChecked,
   itemKey,
+  liveEntries,
   removeEntry,
   setChecked,
   setEntry,
+  shoppingName,
   type ShoppingState,
 } from './shopping'
+import { mergeShopping } from '../sync/merge'
 import type { Recipe } from './types'
+import { modifiedSlots, weekTotals, type PlannedSlot } from './week'
 
 const T = '2026-12-07T10:00:00.000Z'
 const NOW = Date.parse(T)
@@ -107,5 +112,58 @@ describe('state changes', () => {
     s = clearShopping(s, NOW)
     expect(s.entries.every((e) => e.deletedAt)).toBe(true)
     expect(isChecked(s, 'f-pois|g')).toBe(false)
+  })
+})
+
+describe('a meal changed for one day', () => {
+  // Jeudi 10 décembre 2026 : curry sans pois chiches, pour ses 4 parts.
+  const changed: PlannedSlot = {
+    id: 's2',
+    date: '2026-12-10',
+    meal: 'soir',
+    recipeId: 'curry',
+    servings: 4,
+    updatedAt: T,
+    ingredients: CURRY.ingredients.filter((l) => l.ciqualCode !== 'f-pois'),
+    baseServings: 4,
+  }
+  const slots = new Map([[changed.id, changed]])
+  const slotEntry = { ...entry('curry', 4), slotId: 's2' }
+  const NAME = 'Curry de pois chiches au lait de coco (modifiée, jeudi 10)'
+
+  it('lists a modified meal apart, with its own ingredients and name', () => {
+    const groups = aggregate([entry('curry', 4), slotEntry], recipes, FOOD_MAP, slots)
+    expect(find(groups, 'Pois chiches cuits', 'g')).toMatchObject({ quantity: 480, recipes: [CURRY.name] })
+    expect(find(groups, 'Lait de coco', 'ml')).toMatchObject({ quantity: 800, recipes: [CURRY.name, NAME] })
+    expect(shoppingName(slotEntry, CURRY, slots)).toBe(NAME)
+  })
+
+  it('falls back to the recipe when the slot is gone or no longer modified', () => {
+    const plain = new Map([[changed.id, { ...changed, ingredients: undefined, baseServings: undefined }]])
+    for (const s of [new Map<string, PlannedSlot>(), plain]) {
+      expect(find(aggregate([slotEntry], recipes, FOOD_MAP, s), 'Pois chiches cuits', 'g')?.quantity).toBe(480)
+    }
+    expect(shoppingName(slotEntry, CURRY, new Map())).toBe(CURRY.name)
+  })
+
+  it('keys entries by slot so a recipe entry and a slot entry live side by side', () => {
+    let s = setEntry(EMPTY_SHOPPING, 'curry', 4, NOW)
+    s = setEntry(s, { recipeId: 'curry', slotId: 's2' }, 2, NOW)
+    expect(s.entries.map(entryKey)).toEqual(['curry', 'slot:s2'])
+    s = setEntry(s, { recipeId: 'curry', slotId: 's2' }, 3, NOW)
+    expect(s.entries).toHaveLength(2)
+    expect(liveEntries(removeEntry(s, 'slot:s2', NOW)).map(entryKey)).toEqual(['curry'])
+    expect(liveEntries(clearShopping(s, NOW))).toEqual([])
+  })
+
+  it('merges old entries without slot and new slot entries without losing any', () => {
+    const merged = mergeShopping({ entries: [entry('curry', 4)], checked: [] }, { entries: [slotEntry], checked: [] })
+    expect(merged.entries.map(entryKey).sort()).toEqual(['curry', 'slot:s2'])
+  })
+
+  it('leaves modified meals out of the recipe totals', () => {
+    const week = { slots: [{ ...changed, id: 's1', ingredients: undefined, baseServings: undefined }, changed] }
+    expect(weekTotals(week, '2026-12-07', '2026-12-08', recipes)).toEqual(new Map([['curry', 4]]))
+    expect(modifiedSlots(week, '2026-12-07', '2026-12-08', recipes).map((s) => s.id)).toEqual(['s2'])
   })
 })
