@@ -11,6 +11,7 @@ import { RecipeDetail } from './pages/RecipeDetail'
 import { RecipeEdit } from './pages/RecipeEdit'
 import { RecipeList } from './pages/RecipeList'
 import { Settings } from './pages/Settings'
+import { SharedRecipe } from './pages/SharedRecipe'
 import { Shopping } from './pages/Shopping'
 import { Tracking } from './pages/Tracking'
 import { Week } from './pages/Week'
@@ -47,6 +48,8 @@ export default function App() {
         <Route path="/suivi" element={<Tracking />} />
         <Route path="/suivi/profil" element={<ProfileForm />} />
         <Route path="/journee/:date" element={<Day />} />
+        <Route path="/partage/:data" element={<SharedRecipe />} />
+        <Route path="/partage/:data/cuisine" element={<SharedRecipe cooking />} />
         <Route path="*" element={<Placeholder title="Page introuvable" />} />
       </Routes>
       <BottomNav />

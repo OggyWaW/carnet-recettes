@@ -2,7 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import './BottomNav.css'
 
 /** Écrans plein page (fiche, édition, mode cuisine, frigo, profil) : ils ont leur propre retour ou leurs actions en bas. */
-const HIDDEN_ON = [/^\/recette\//, /^\/nouvelle/, /^\/frigo/, /^\/suivi\/profil/]
+const HIDDEN_ON = [/^\/recette\//, /^\/nouvelle/, /^\/frigo/, /^\/suivi\/profil/, /^\/partage\//]
 
 const ICON = {
   width: 24,
