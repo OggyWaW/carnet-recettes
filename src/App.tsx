@@ -12,10 +12,13 @@ import { Settings } from './pages/Settings'
 import { Shopping } from './pages/Shopping'
 import { Week } from './pages/Week'
 import { useAppUpdate } from './hooks/useAppUpdate'
+import { useJournalCopy } from './hooks/useJournalCopy'
 import { startSync } from './sync/controller'
 
-function AppUpdate() {
+/** Tâches de fond qui ont besoin des hooks : mise à jour de l'appli, recopie du planning dans le journal. */
+function Background() {
   useAppUpdate()
+  useJournalCopy()
   return null
 }
 
@@ -24,7 +27,7 @@ export default function App() {
 
   return (
     <HashRouter>
-      <AppUpdate />
+      <Background />
       <SyncBanner />
       <Routes>
         {/* key : changer d'onglet repart d'une recherche vide. */}
