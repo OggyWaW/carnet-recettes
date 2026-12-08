@@ -59,9 +59,10 @@ function isShared(r: unknown): r is Shared {
 /** Partie « données » du lien pour cette recette et sa photo (déjà réduite). */
 export async function encodeShare(recipe: Recipe, photo?: Blob): Promise<string> {
   const { id: _id, status: _status, photoId: _photo, createdAt: _c, updatedAt: _u, deletedAt: _d, ...shared } = recipe
-  const packed = toBase64Url(await through(JSON.stringify({ v: VERSION, r: shared }), new CompressionStream('deflate-raw')))
-  if (!photo) return packed
-  return `${packed}.${toBase64Url(new Uint8Array(await photo.arrayBuffer()))}`
+  const photoBytes = photo ? new Uint8Array(await photo.arrayBuffer()) : undefined
+  // p : taille de la photo, pour reconnaître un lien coupé dans sa partie photo.
+  const packed = toBase64Url(await through(JSON.stringify({ v: VERSION, r: shared, p: photoBytes?.length }), new CompressionStream('deflate-raw')))
+  return photoBytes ? `${packed}.${toBase64Url(photoBytes)}` : packed
 }
 
 /** Type d'image d'après ses premiers octets : « RIFF....WEBP » pour le WebP, JPEG sinon. */
@@ -88,8 +89,10 @@ export async function decodeShare(data: string): Promise<{ recipe: Recipe; photo
       updatedAt: '',
     }
     if (recipe.sourceUrl === undefined) delete recipe.sourceUrl
-    if (photoPart === undefined) return { recipe }
+    if (json.p === undefined) return photoPart === undefined ? { recipe } : null
+    if (photoPart === undefined) return null
     const bytes = fromBase64Url(photoPart)
+    if (bytes.length !== json.p) return null
     return { recipe, photo: new Blob([bytes], { type: imageType(bytes) }) }
   } catch {
     return null

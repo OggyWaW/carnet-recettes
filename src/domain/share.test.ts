@@ -42,6 +42,14 @@ describe('share link', () => {
     expect(await decodeShare('')).toBeNull()
   })
 
+  it('returns null when the link is cut inside or before its photo', async () => {
+    const data = await encodeShare(CURRY, new Blob([new Uint8Array(3000).fill(7)]))
+    const dot = data.indexOf('.')
+    expect(await decodeShare(data.slice(0, data.length - 40))).toBeNull()
+    expect(await decodeShare(data.slice(0, dot + 1))).toBeNull()
+    expect(await decodeShare(data.slice(0, dot))).toBeNull()
+  })
+
   it('returns null for another version or a wrong shape', async () => {
     expect(await decodeShare(await pack({ v: 2, r: CURRY }))).toBeNull()
     expect(await decodeShare(await pack({ v: 1, r: { ...CURRY, steps: undefined } }))).toBeNull()
