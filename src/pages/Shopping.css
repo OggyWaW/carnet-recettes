@@ -138,3 +138,9 @@
   display: flex;
   gap: 10px;
 }
+
+.shopping__side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

@@ -9,9 +9,16 @@
   gap: 12px;
 }
 
+/* Titre et icône Profil en haut ; dates et flèches sur la ligne du dessous. */
 .week__head {
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.week__head-top {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
@@ -22,7 +29,7 @@
 }
 
 .week__range {
-  margin: 4px 0 0;
+  margin: 0 auto 0 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--color-muted);
@@ -325,4 +332,11 @@
 
 .week__sent:empty {
   display: none;
+}
+
+/* La pastille ouvre la Journée de ce jour. */
+.week__pill-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }

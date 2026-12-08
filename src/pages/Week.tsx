@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ProfileButton } from '../components/ProfileButton'
 import { RecipePicker } from '../components/RecipePicker'
 import { RecipeTile } from '../components/RecipeTile'
 import { SlotSheet } from '../components/SlotSheet'
@@ -188,11 +189,12 @@ export function Week() {
   return (
     <main className="page week">
       <header className="week__head">
-        <div>
+        <div className="week__head-top">
           <h1 className="page-title week__title">Mes repas</h1>
-          <p className="week__range">{rangeTitle(start)}</p>
+          <ProfileButton />
         </div>
         <div className="week__nav">
+          <p className="week__range">{rangeTitle(start)}</p>
           {start !== today && (
             <button type="button" className="week__today-button" onClick={() => goTo(today)}>
               Aujourd’hui
@@ -233,7 +235,11 @@ export function Week() {
                 aria-label={dayLabel(date)}
                 aria-current={isToday ? 'date' : undefined}
               >
-                <h2 className="week__pill">{pillLabel(date, today)}</h2>
+                <h2 className="week__pill">
+                  <Link to={`/journee/${date}`} className="week__pill-link">
+                    {pillLabel(date, today)}
+                  </Link>
+                </h2>
                 {MEALS.map((meal) => (
                   <div key={meal} className="week__slot">
                     {mealCell(date, meal)}

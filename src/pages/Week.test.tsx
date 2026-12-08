@@ -57,6 +57,18 @@ describe('Week', () => {
     expect(screen.queryByRole('button', { name: 'Aujourd’hui' })).not.toBeInTheDocument()
   })
 
+  it('opens the profile from the top and each day’s journal from its pill', async () => {
+    renderAt()
+    await screen.findByRole('heading', { level: 1, name: 'Mes repas' })
+    expect(screen.getByRole('link', { name: 'Profil et suivi' })).toHaveAttribute('href', '/suivi')
+    expect(screen.getByRole('link', { name: 'Auj. 8' })).toHaveAttribute('href', '/journee/2026-12-08')
+    expect(screen.getByRole('link', { name: 'mer 9' })).toHaveAttribute('href', '/journee/2026-12-09')
+    // Les flèches sont sur la ligne des dates.
+    const range = screen.getByText('8 → 17 déc.').parentElement!
+    expect(within(range).getByRole('button', { name: 'Jours suivants' })).toBeInTheDocument()
+    expect(within(range).getByRole('button', { name: 'Jours précédents' })).toBeInTheDocument()
+  })
+
   it('moves by 10 days, kept in the address, and comes back to today', async () => {
     const user = userEvent.setup()
     renderAt()

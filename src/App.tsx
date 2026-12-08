@@ -41,6 +41,9 @@ export default function App() {
         <Route path="/recette/:id/cuisine" element={<CookingMode />} />
         <Route path="/courses" element={<Shopping />} />
         <Route path="/reglages" element={<Settings />} />
+        <Route path="/suivi" element={<Placeholder title="Suivi" />} />
+        <Route path="/suivi/profil" element={<Placeholder title="Mon profil" />} />
+        <Route path="/journee/:date" element={<Placeholder title="Journée" />} />
         <Route path="*" element={<Placeholder title="Page introuvable" />} />
       </Routes>
       <BottomNav />

@@ -36,6 +36,7 @@ describe('Shopping', () => {
     renderAt('/courses')
     expect(await screen.findByText('Ta liste est vide. Ajoute une recette depuis sa fiche.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voir les recettes' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Profil et suivi' })).toHaveAttribute('href', '/suivi')
   })
 
   it('adds a recipe from its detail screen with the chosen servings', async () => {

@@ -24,6 +24,14 @@ describe('BottomNav', () => {
     expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/catalogue', '/nouvelle?dans=approuvee', '/semaine', '/courses'])
   })
 
+  it('hides on the profile form, shows on Suivi and Journée', () => {
+    const { unmount } = renderAt('/suivi/profil')
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    unmount()
+    renderAt('/suivi')
+    expect(screen.getByRole('navigation')).toBeInTheDocument()
+  })
+
   it.each(['/catalogue', '/semaine', '/courses', '/reglages'])('adds to the catalogue from %s', (path) => {
     renderAt(path)
     expect(screen.getByRole('link', { name: 'Ajouter une recette' })).toHaveAttribute('href', '/nouvelle?dans=a-tester')

@@ -30,6 +30,12 @@ describe('RecipeList', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
+  it.each(['approuvee', 'a-tester'] as const)('opens the profile instead of the settings (%s)', async (status) => {
+    renderList(status)
+    expect(await screen.findByRole('link', { name: 'Profil et suivi' })).toHaveAttribute('href', '/suivi')
+    expect(screen.queryByRole('link', { name: 'Réglages' })).not.toBeInTheDocument()
+  })
+
   it('shows the empty state of Mes recettes', async () => {
     await db.recipes.put(COOKIES)
     renderList('approuvee')

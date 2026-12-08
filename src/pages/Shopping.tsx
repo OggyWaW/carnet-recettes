@@ -1,3 +1,4 @@
+import { ProfileButton } from '../components/ProfileButton'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRecipes } from '../data/recipes'
@@ -30,11 +31,14 @@ export function Shopping() {
     <main className="page shopping">
       <header className="shopping__head">
         <h1 className="page-title">Courses</h1>
-        {total > 0 && (
-          <span className="shopping__count">
-            {done} sur {total} dans le panier
-          </span>
-        )}
+        <div className="shopping__side">
+          {total > 0 && (
+            <span className="shopping__count">
+              {done} sur {total} dans le panier
+            </span>
+          )}
+          <ProfileButton />
+        </div>
       </header>
 
       {entries.length === 0 ? (
