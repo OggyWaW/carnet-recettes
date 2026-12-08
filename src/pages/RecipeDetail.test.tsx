@@ -7,6 +7,7 @@ import { computeNutrition } from '../domain/nutrition'
 import { db } from '../data/db'
 import { resetFoodsCache } from '../data/foods'
 import { getWeek, planRecipe } from '../data/week'
+import { decodeShare } from '../domain/share'
 import type { Recipe } from '../domain/types'
 import { RecipeDetail } from './RecipeDetail'
 
@@ -280,5 +281,81 @@ describe('RecipeDetail', () => {
     renderDetail()
     expect(await screen.findByText('Cette recette n’existe plus.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Retour aux recettes' })).toHaveAttribute('href', '/')
+  })
+})
+
+describe('RecipeDetail share button', () => {
+  const setNavigator = (key: 'share' | 'clipboard', value: unknown) =>
+    Object.defineProperty(navigator, key, { value, configurable: true, writable: true })
+
+  beforeEach(async () => {
+    await db.recipes.clear()
+    await db.photos.clear()
+    resetFoodsCache()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => rows }))
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    setNavigator('share', undefined)
+    setNavigator('clipboard', undefined)
+  })
+
+  it('shares a link to the shared page', async () => {
+    const user = userEvent.setup()
+    const share = vi.fn().mockResolvedValue(undefined)
+    setNavigator('share', share)
+    await db.recipes.put(CURRY)
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Partager la recette' }))
+    await waitFor(() =>
+      expect(share).toHaveBeenCalledWith({
+        title: CURRY.name,
+        text: `Recette : ${CURRY.name}`,
+        url: expect.stringContaining(`${import.meta.env.BASE_URL}#/partage/`),
+      }),
+    )
+    const url: string = share.mock.calls[0][0].url
+    expect((await decodeShare(url.split('#/partage/')[1]))?.recipe.name).toBe(CURRY.name)
+  })
+
+  it('copies the link when the phone menu is missing', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    setNavigator('clipboard', { writeText })
+    await db.recipes.put(CURRY)
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Partager la recette' }))
+    expect(await screen.findByText('Lien copié')).toBeInTheDocument()
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#/partage/'))
+  })
+
+  it('says nothing when the share menu is closed', async () => {
+    const user = userEvent.setup()
+    const share = vi.fn().mockRejectedValue(new DOMException('fermé', 'AbortError'))
+    const writeText = vi.fn()
+    setNavigator('share', share)
+    setNavigator('clipboard', { writeText })
+    await db.recipes.put(CURRY)
+    renderDetail()
+    const button = await screen.findByRole('button', { name: 'Partager la recette' })
+    await user.click(button)
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-busy', 'true'))
+    expect(share).toHaveBeenCalled()
+    expect(writeText).not.toHaveBeenCalled()
+    expect(screen.queryByText('Lien copié')).toBeNull()
+    expect(screen.queryByText(/Partage impossible/)).toBeNull()
+  })
+
+  it('shares without photo when the photo is not on this device', async () => {
+    const user = userEvent.setup()
+    const share = vi.fn().mockResolvedValue(undefined)
+    setNavigator('share', share)
+    await db.recipes.put({ ...CURRY, photoId: 'absente' })
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Partager la recette' }))
+    await waitFor(() => expect(share).toHaveBeenCalled())
+    const back = await decodeShare(share.mock.calls[0][0].url.split('#/partage/')[1])
+    expect(back?.recipe.name).toBe(CURRY.name)
+    expect(back?.photo).toBeUndefined()
   })
 })

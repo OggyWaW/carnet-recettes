@@ -5,6 +5,7 @@ import { PlanPanel } from '../components/PlanPanel'
 import { addDays, localDate, longDayLabel, WINDOW_DAYS, type Meal } from '../domain/week'
 import { RecipeTile } from '../components/RecipeTile'
 import { ServingsStepper } from '../components/ServingsStepper'
+import { ShareButton } from '../components/ShareButton'
 import { StatusBadge } from '../components/StatusBadge'
 import { db } from '../data/db'
 import { deleteRecipe, setRecipeStatus, useRecipe } from '../data/recipes'
@@ -118,6 +119,7 @@ export function RecipeView({ recipe, shared }: { recipe: Recipe; shared?: Shared
                 <path d="M15 5l-7 7 7 7" />
               </svg>
             </button>
+            <ShareButton recipe={recipe} />
             <Link to={`/recette/${recipe.id}/modifier`} className="round-button recipe-detail__edit" aria-label="Modifier la recette">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M4 20h4L19 9l-4-4L4 16z" />
