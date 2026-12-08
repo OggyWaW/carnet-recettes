@@ -18,7 +18,7 @@ function toBase64Url(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-function fromBase64Url(text: string): Uint8Array {
+function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
   if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error('caractères inattendus')
   const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'))
   const bytes = new Uint8Array(bin.length)
@@ -26,7 +26,7 @@ function fromBase64Url(text: string): Uint8Array {
   return bytes
 }
 
-async function through(bytes: BodyInit, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+async function through(bytes: BodyInit, stream: CompressionStream | DecompressionStream): Promise<Uint8Array<ArrayBuffer>> {
   // Response plutôt que Blob.stream() : même résultat, et disponible partout (tests compris).
   return new Uint8Array(await new Response(new Response(bytes).body!.pipeThrough(stream)).arrayBuffer())
 }
