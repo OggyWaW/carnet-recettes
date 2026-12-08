@@ -39,12 +39,12 @@
 .profile-form__pair,
 .profile-form__trio {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 
 .profile-form__trio {
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .profile-form__field {
@@ -58,7 +58,9 @@
 .profile-form__field input,
 .profile-form__field select {
   min-height: var(--tap);
+  width: 100%;
   min-width: 0;
+  box-sizing: border-box;
   padding: 0 12px;
   border: 2px solid var(--color-border-soft);
   border-radius: var(--radius-s);
@@ -69,7 +71,9 @@
   color: var(--color-ink);
 }
 
+/* Un fieldset garde par défaut la largeur de son contenu : min-width 0 le laisse se resserrer. */
 .profile-form__choice {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 18px;
