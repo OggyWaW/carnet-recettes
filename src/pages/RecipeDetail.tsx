@@ -5,7 +5,6 @@ import { PlanPanel } from '../components/PlanPanel'
 import { addDays, localDate, longDayLabel, WINDOW_DAYS, type Meal } from '../domain/week'
 import { RecipeTile } from '../components/RecipeTile'
 import { ServingsStepper } from '../components/ServingsStepper'
-import { ShareButton } from '../components/ShareButton'
 import { StatusBadge } from '../components/StatusBadge'
 import { db } from '../data/db'
 import { deleteRecipe, setRecipeStatus, useRecipe } from '../data/recipes'
@@ -59,20 +58,9 @@ export function RecipeDetail() {
   return <RecipeView key={recipe.id} recipe={recipe} />
 }
 
-/** Recette reçue par un lien de partage : sa partie « données » et sa photo, déjà décodée. */
-export interface SharedView {
-  data: string
-  photoUrl?: string
-}
-
-/**
- * Fiche d'une recette. Avec `shared`, c'est la page d'un lien de partage : lecture seule,
- * sans rien qui renvoie au carnet (retour, modification, planning, courses).
- */
-export function RecipeView({ recipe, shared }: { recipe: Recipe; shared?: SharedView }) {
+function RecipeView({ recipe }: { recipe: Recipe }) {
   const foods = useFoods()
-  const ownPhotoUrl = usePhotoUrl(shared ? undefined : recipe.photoId)
-  const photoUrl = shared ? shared.photoUrl : ownPhotoUrl
+  const photoUrl = usePhotoUrl(recipe.photoId)
   const [params, setParams] = useSearchParams()
   // Le nombre de parts vit dans l'adresse : il survit au retour arrière et au rechargement.
   const servings = readServings(params.get('parts'), recipe.servings)
@@ -88,8 +76,7 @@ export function RecipeView({ recipe, shared }: { recipe: Recipe; shared?: Shared
   }
   const [planned, setPlanned] = useState<{ date: string; meal: Meal; servings: number; link: string } | null>(null)
   const back = useBack(SPACE_PATH[recipe.status])
-  const inCatalogue = !shared && recipe.status === 'a-tester'
-  const cookingPath = shared ? `/partage/${shared.data}/cuisine` : `/recette/${recipe.id}/cuisine`
+  const inCatalogue = recipe.status === 'a-tester'
   const [kept, setKept] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
   // Seuls les liens web s'ouvrent : un lien « javascript: » saisi par erreur n'est pas cliquable.
@@ -112,21 +99,16 @@ export function RecipeView({ recipe, shared }: { recipe: Recipe; shared?: Shared
             <StatusBadge status={recipe.status} />
           </div>
         )}
-        {!shared && (
-          <>
-            <button type="button" onClick={back} className="round-button recipe-detail__back" aria-label="Retour">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                <path d="M15 5l-7 7 7 7" />
-              </svg>
-            </button>
-            <ShareButton recipe={recipe} />
-            <Link to={`/recette/${recipe.id}/modifier`} className="round-button recipe-detail__edit" aria-label="Modifier la recette">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M4 20h4L19 9l-4-4L4 16z" />
-              </svg>
-            </Link>
-          </>
-        )}
+        <button type="button" onClick={back} className="round-button recipe-detail__back" aria-label="Retour">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+        <Link to={`/recette/${recipe.id}/modifier`} className="round-button recipe-detail__edit" aria-label="Modifier la recette">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 20h4L19 9l-4-4L4 16z" />
+          </svg>
+        </Link>
       </div>
 
       <div className="recipe-detail__content">
@@ -248,7 +230,7 @@ export function RecipeView({ recipe, shared }: { recipe: Recipe; shared?: Shared
           )}
         </section>
 
-        {!inCatalogue && !shared && (
+        {!inCatalogue && (
           <button type="button" className="button-link recipe-detail__to-catalogue" onClick={() => setRecipeStatus(recipe.id, 'a-tester')}>
             Remettre dans le catalogue
           </button>
@@ -256,66 +238,59 @@ export function RecipeView({ recipe, shared }: { recipe: Recipe; shared?: Shared
       </div>
 
       <div className="recipe-detail__actions">
-        {!shared && (
-          <>
-            <p role="status" className="recipe-detail__added">
-              {added !== null && (
-                <>
-                  Ajoutée aux courses pour {added} parts. <Link to="/courses">Voir la liste</Link>
-                </>
-              )}
-              {planned && (
-                <>
-                  Planifiée {longDayLabel(planned.date)}, {planned.meal}, pour {planned.servings} part{planned.servings > 1 ? 's' : ''}.{' '}
-                  <Link to={planned.link}>Voir la semaine</Link>
-                </>
-              )}
-            </p>
-            {planning && (
-              <PlanPanel
-                recipe={recipe}
-                servings={servings}
-                onCancel={closePlan}
-                onDone={(date, meal, parts) => {
-                  closePlan()
-                  // Repas dans les 10 jours affichés par défaut : la Semaine s'ouvre sur aujourd'hui, sinon sur le jour planifié.
-                  const shown = date < addDays(localDate(new Date()), WINDOW_DAYS)
-                  setPlanned({ date, meal, servings: parts, link: shown ? '/semaine' : `/semaine?du=${date}` })
-                }}
-              />
-            )}
-            <button
-              ref={planButton}
-              type="button"
-              className="button-secondary"
-              aria-expanded={planning}
-              onClick={() => {
-                setPlanning(!planning)
-                setAdded(null)
-                setPlanned(null)
-              }}
-            >
-              Planifier
-            </button>
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={async () => {
-                await addToShopping(recipe, servings)
-                setAdded(servings)
-                setPlanned(null)
-              }}
-            >
-              Ajouter aux courses
-            </button>
-          </>
+        <p role="status" className="recipe-detail__added">
+          {added !== null && (
+            <>
+              Ajoutée aux courses pour {added} parts. <Link to="/courses">Voir la liste</Link>
+            </>
+          )}
+          {planned && (
+            <>
+              Planifiée {longDayLabel(planned.date)}, {planned.meal}, pour {planned.servings} part{planned.servings > 1 ? 's' : ''}.{' '}
+              <Link to={planned.link}>Voir la semaine</Link>
+            </>
+          )}
+        </p>
+        {planning && (
+          <PlanPanel
+            recipe={recipe}
+            servings={servings}
+            onCancel={closePlan}
+            onDone={(date, meal, parts) => {
+              closePlan()
+              // Repas dans les 10 jours affichés par défaut : la Semaine s'ouvre sur aujourd'hui, sinon sur le jour planifié.
+              const shown = date < addDays(localDate(new Date()), WINDOW_DAYS)
+              setPlanned({ date, meal, servings: parts, link: shown ? '/semaine' : `/semaine?du=${date}` })
+            }}
+          />
         )}
-        {/* Partagée sans étape, le mode cuisine n'aurait rien à montrer ni de quoi les ajouter. */}
-        {!(shared && recipe.steps.length === 0) && (
-          <Link to={`${cookingPath}${partsQuery(servings, recipe.servings)}`} className="button-primary recipe-detail__cook">
-            Mode cuisine
-          </Link>
-        )}
+        <button
+          ref={planButton}
+          type="button"
+          className="button-secondary"
+          aria-expanded={planning}
+          onClick={() => {
+            setPlanning(!planning)
+            setAdded(null)
+            setPlanned(null)
+          }}
+        >
+          Planifier
+        </button>
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={async () => {
+            await addToShopping(recipe, servings)
+            setAdded(servings)
+            setPlanned(null)
+          }}
+        >
+          Ajouter aux courses
+        </button>
+        <Link to={`/recette/${recipe.id}/cuisine${partsQuery(servings, recipe.servings)}`} className="button-primary recipe-detail__cook">
+          Mode cuisine
+        </Link>
       </div>
     </main>
   )

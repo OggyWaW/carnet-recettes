@@ -45,14 +45,13 @@ export function CookingMode() {
   return <CookingView key={recipe.id} recipe={recipe} />
 }
 
-/** Mode cuisine d'une recette ; `exitTo` est la fiche où revenir (sans les parts), par défaut celle du carnet. */
-export function CookingView({ recipe, exitTo = `/recette/${recipe.id}` }: { recipe: Recipe; exitTo?: string }) {
+function CookingView({ recipe }: { recipe: Recipe }) {
   const wakeLock = useWakeLock()
   const [params] = useSearchParams()
   const servings = readServings(params.get('parts'), recipe.servings)
   const factor = servings / Math.max(1, recipe.servings)
   // La fiche d'où l'on vient est déjà dans l'historique, avec ses parts ; ouvert directement, on la recrée.
-  const leave = useBack(`${exitTo}${partsQuery(servings, recipe.servings)}`)
+  const leave = useBack(`/recette/${recipe.id}${partsQuery(servings, recipe.servings)}`)
   const [index, setIndex] = useState(0)
   const [message, setMessage] = useState('')
   // Minuteur réglé à la main, sinon la durée écrite dans l’étape : toutes les recettes en ont un au même endroit.

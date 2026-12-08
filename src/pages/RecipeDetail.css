@@ -324,30 +324,3 @@
   align-items: flex-start;
   gap: 12px;
 }
-
-/* Partager, à gauche de Modifier. */
-.recipe-detail__share {
-  right: calc(16px + var(--tap) + 10px);
-}
-
-.recipe-detail__share:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.recipe-detail__share-status {
-  position: absolute;
-  right: 16px;
-  top: calc(16px + var(--tap) + 10px);
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.recipe-detail__share-status:not(:empty) {
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-ink);
-  box-shadow: 0 3px 0 var(--color-ink);
-}

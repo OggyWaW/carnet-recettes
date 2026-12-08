@@ -1,6 +1,6 @@
 # Partager une recette — conception courte
 
-Date : 2026-12-08. Statut : à valider.
+Date : 2026-12-08. Statut : essayé puis retiré le 2026-12-08, en attente d'un NAS (voir `docs/idees-nas.md`).
 
 ## Pourquoi
 
